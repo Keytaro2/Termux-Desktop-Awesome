@@ -12,7 +12,7 @@ error_symbol = "[󰊠 ](fg:#F2B8B5)"
 [custom.folder]
 command = "bash ~/.config/folder_icon.sh"
 when = "true"
-style = "bold fg:#7BD0FF"
+style = "bold fg:#A2C9FE"
 format = "[$output]($style)"
 
 [git_branch]
