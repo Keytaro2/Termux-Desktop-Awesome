@@ -54,7 +54,7 @@ CONFIG = HOME / ".config"
 
 # --- Output style ------------------------------------------------------------
 # Bold blue arrows (#7aa2f7, the blue of the theme), bold yellow "!!" for warnings.
-BLUE = "\033[1;38;2;122;162;247m"
+BLUE = "\033[1;38;2;162;201;254m"
 YELLOW = "\033[1;33m"
 RED = "\033[1;31m"
 GREEN = "\033[1;32m"
