@@ -155,15 +155,14 @@ def looks_like_termux():
 REQUIRED_PACKAGES = [
     "awesome", "termux-x11-nightly", "xorg-xrdb", "xorg-xsetroot", "fontconfig-utils",
     "pulseaudio", "virglrenderer-android", "xfce4", "picom", "rofi", "feh", "thunar",
-    "audacious", "maim", "slop", "jq", "python", "python-pip", "pygobject",
+    "audacious", "jq", "python", "python-pip", "pygobject",
     "git", "wget", "curl",
 ]
 # Recommended: if one doesn't exist for your architecture, it is skipped.
 OPTIONAL_PACKAGES = [
-    "termux-api", "firefox", "zsh", "kitty", "freetype", "lxappearance", "neovim-nightly",
-    "rust", "chafa", "cava", "neofetch", "starship", "lsd", "w3m",
+    "maim", "slop", "termux-api", "firefox", "zsh", "kitty", "freetype", "lxappearance",
+    "neovim-nightly", "rust", "chafa", "cava", "neofetch", "starship", "lsd", "w3m",
 ]
-
 
 def install_packages(install_pokeget):
     say("Termux X11 and TUR repositories")
