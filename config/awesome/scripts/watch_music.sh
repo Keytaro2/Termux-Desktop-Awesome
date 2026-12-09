@@ -4,7 +4,7 @@ export PATH="/data/data/com.termux/files/usr/bin:$PATH"
 LAST_TITLE=""
 
 while true; do
-    # We get the lyrics to Audacious's current song
+    # We get the current song title from Audacious
     CURRENT_TITLE="$(audtool --current-song 2>/dev/null)"
 
     if [ -n "$CURRENT_TITLE" ] && [ "$CURRENT_TITLE" != "$LAST_TITLE" ]; then
@@ -25,10 +25,10 @@ while true; do
         fi
 
         # 3. We extract the cover using the ABSOLUTE PATH
-        FRONT_PAGE=$(bash /data/data/com.termux/files/home/.config/eww/scripts/cover.sh)
+        FRONT_PAGE=$(bash "$HOME/.config/awesome/scripts/cover.sh")
 
         # 4. We send to the panel using the ABSOLUTE PATH
-        bash /data/data/com.termux/files/home/.config/eww/scripts/logger.sh "Music" "$SONG_TITLE" "$SONG_ARTIST" "$FRONT_PAGE"
+        bash "$HOME/.config/awesome/scripts/logger.sh" "Music" "$SONG_TITLE" "$SONG_ARTIST" "$FRONT_PAGE"
 
         LAST_TITLE="$CURRENT_TITLE"
     fi

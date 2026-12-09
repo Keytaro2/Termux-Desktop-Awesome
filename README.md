@@ -13,7 +13,7 @@
 
 
 <div align="center">
-    <h4>✨This is a more faithful desktop version from Alphatechnolog, enjoy it. No Eww, pure Lua✨</h4>
+    <h4>✨This is a more faithful desktop version from Alphatechnolog, enjoy it. Pure Lua✨</h4>
 </div>
 
 ### 🚀 old Readme

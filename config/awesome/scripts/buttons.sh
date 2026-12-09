@@ -1,20 +1,20 @@
 #!/bin/bash
 
 # Cached folder to save simulated states
-CACHE_DIR="$HOME/.cache/eww_toggles"
+CACHE_DIR="$HOME/.cache/awesome_toggles"
 mkdir -p "$CACHE_DIR"
 
-BOTON="$1"   # wifi, vol, air, bri, bt, mic, crop, sync
-ACCION="$2"  # status o toggle
+BUTTON="$1"   # wifi, vol, air, bri, bt, mic, crop, sync
+ACTION="$2"   # status or toggle
 
 # Default state (WiFi starts on 'on', the others off 'off')
-if [ "$BOTON" = "wifi" ]; then
+if [ "$BUTTON" = "wifi" ]; then
     DEFAULT="on"
 else
     DEFAULT="off"
 fi
 
-FILE="$CACHE_DIR/$BOTON"
+FILE="$CACHE_DIR/$BUTTON"
 
 # If the status file does not exist, it is created
 if [ ! -f "$FILE" ]; then
@@ -23,10 +23,10 @@ fi
 
 CURRENT=$(cat "$FILE")
 
-if [ "$ACCION" = "status" ]; then
-    # Returns the current state to the Eww defpoll
+if [ "$ACTION" = "status" ]; then
+    # Print the current state (read by the dashboard)
     echo "$CURRENT"
-elif [ "$ACCION" = "toggle" ]; then
+elif [ "$ACTION" = "toggle" ]; then
     # Reverse the state by clicking
     if [ "$CURRENT" = "on" ]; then
         NEW="off"

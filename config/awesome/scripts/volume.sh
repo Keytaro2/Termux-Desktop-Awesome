@@ -12,13 +12,13 @@ if [[ -z "$max" ]] || [[ "$max" -eq 0 ]]; then
 fi
 
 # ==========================================
-# WRITE LOGIC (When eww sends the {})
+# WRITE LOGIC (when a value is passed in)
 # ==========================================
 if [[ -n "$1" ]]; then
-    # eww sometimes sends decimals (e.g., 45.333), this removes the decimals so bash doesn't crash
+    # The slider may send decimals (e.g., 45.333); this removes them so bash doesn't crash
     val="${1%.*}"
     
-    # We convert the eww percentage to the cell phone range
+    # We convert the percentage to the phone's volume range
     new_vol=$(( ( val * max + 50 ) / 100 ))
     
     # Safety limits
@@ -31,7 +31,7 @@ if [[ -n "$1" ]]; then
 fi
 
 # ==========================================
-# READ LOGIC (To update sys_vol)
+# READ LOGIC (to update the volume indicator)
 # ==========================================
 vol=$(echo "$stats" | jq '.[] | select(.stream == "music") | .volume' 2>/dev/null)
 

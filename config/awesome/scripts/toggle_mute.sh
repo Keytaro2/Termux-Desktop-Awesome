@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Silencia / restaura el volumen. Ya no depende de eww: guarda el estado en un archivo.
-F="$HOME/.cache/eww_toggles/vol_muted"
+# Mutes / restores the volume. The state is kept in a file.
+F="$HOME/.cache/awesome_toggles/vol_muted"
 mkdir -p "$(dirname "$F")"
 CURRENT_MUTED=$(cat "$F" 2>/dev/null || echo false)
 

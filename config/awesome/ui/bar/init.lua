@@ -1,10 +1,10 @@
 -- bar/init.lua
--- Port a Lua de eww.yuck (la barra vertical izquierda).
+-- Left vertical bar.
 --
--- Geometría original: x 20px · ancho 90px · alto 97% · anclada a la izquierda y centrada en Y
--- La barra es "exclusive": reserva espacio (struts) para que las ventanas no la tapen.
+-- Geometry: x 20px · width 90px · height 97% · anchored to the left and centered on Y
+-- The bar is "exclusive": it reserves space (struts) so windows don't cover it.
 --
--- Uso (rc.lua):
+-- Usage (rc.lua):
 --   s.mybar = require("ui.bar").build(s, { on_dashboard = function() s.mydash.toggle() end })
 
 local awful = require("awful")
@@ -12,7 +12,7 @@ local gears = require("gears")
 local wibox = require("wibox")
 local beautiful = require("beautiful")
 local ui    = require("lib.ui")
--- clickable SIN cursor de mano: sobre la barra el puntero se queda normal
+-- clickable WITHOUT the hand cursor: the pointer stays normal over the bar
 local function click(w, fn) return ui.clickable(w, fn, true) end
 local I     = require("lib.icons")
 local anim  = require("lib.anim")
@@ -24,10 +24,10 @@ local M = {}
 -- CONFIG
 -- =========================================
 local BAR = {
-  x      = 20,     -- :x "20px"
-  w      = 90,     -- :width "90px"
-  h_pct  = 0.97,   -- :height "97%"
-  pad_y  = 15,     -- margen interno arriba/abajo (ajustalo si tu .bar tenía otro)
+  x      = 20,     -- x position
+  w      = 90,     -- width
+  h_pct  = 0.97,   -- height (percent of the screen)
+  pad_y  = 15,     -- inner top/bottom margin (adjust it to taste)
   radius = 20,
 }
 
@@ -35,23 +35,23 @@ local TOOLTIP = {
   x = 120, bottom = 70, w = 240, h = 52,   -- layout_tooltip
 }
 
--- Tareas (ventanas abiertas): una LÍNEA vertical por ventana, como en eww.
--- La del foco es azul y más larga; las demás son grises; las minimizadas, más tenues.
+-- Tasks (open windows): one vertical LINE per window.
+-- The focused one is blue and longer; the others are gray; minimized ones are dimmer.
 local TASK = {
-  w       = 8,           -- grosor de la línea
-  h       = 18,          -- largo de la línea (ventana normal)
-  h_focus = 30,          -- largo de la línea de la ventana en foco
-  hit_x   = 14,          -- margen invisible a cada lado (para que sea fácil tocarla con el dedo)
-  hit_y   = 4,           -- margen invisible arriba/abajo
-  gap     = 2,           -- espacio entre líneas (se suma al margen invisible)
-  dur     = 0.2,         -- rubato al crecer / cambiar de foco (s)
+  w       = 8,           -- line thickness
+  h       = 18,          -- line length (normal window)
+  h_focus = 30,          -- line length of the focused window
+  hit_x   = 14,          -- invisible margin on each side (makes it easy to tap with a finger)
+  hit_y   = 4,           -- invisible margin above/below
+  gap     = 2,           -- space between lines (added on top of the invisible margin)
+  dur     = 0.2,         -- rubato duration when growing / changing focus (s)
   normal  = "#3b4261",
   min     = "#1f2335",
   focus   = C.blue,
   urgent  = C.red,
 }
 
--- Alto estimado del panel de ajustes rápidos (3 botones de 22px + espacios de 12px)
+-- Estimated height of the quick settings panel (3 buttons of 22px + gaps of 12px)
 local QS_HEIGHT = 3 * 36 + 2 * 12 + 10
 
 local LAYOUT_DIR = gears.filesystem.get_themes_dir() .. "default/layouts/"
@@ -69,9 +69,9 @@ local function layout_title(s)
 end
 
 -- =========================================
--- PIEZAS
+-- PARTS
 -- =========================================
--- (defwidget launcher [icon size action])
+-- launcher(icon, size, action)
 local function launcher(icon, size, action)
   local lbl, set = ui.label { text = icon, size = size, color = C.fg, halign = "center" }
   local w = ui.margin(lbl, 4, 0, 4, 0)
@@ -88,7 +88,7 @@ function M.build(s, opts)
   local g = s.geometry
   local h = math.floor(g.height * BAR.h_pct)
 
-  -- ---------- TOP: lanzadores ----------
+  -- ---------- TOP: launchers ----------
   local function launching(what, cmd)
     return function()
       require("ui.notifications").launching(what)
@@ -106,8 +106,8 @@ function M.build(s, opts)
     layout  = wibox.layout.fixed.vertical,
   }
 
-  -- ---------- CENTRO: lista de ventanas (reemplaza tasks.sh) ----------
-  -- Cada ventana abierta (terminal, thunar, firefox...) es una línea vertical en la barra.
+  -- ---------- CENTER: window list ----------
+  -- Every open window (terminal, thunar, firefox...) is a vertical line on the bar.
   local function task_color(c)
     if c.urgent then return TASK.urgent end
     if c == client.focus and not c.minimized then return TASK.focus end
@@ -115,18 +115,18 @@ function M.build(s, opts)
     return TASK.normal
   end
 
-  -- colores de las líneas también por tema, para que el tasklist nunca las pise
+  -- line colors are also set per theme, so the tasklist never overrides them
   beautiful.tasklist_bg_normal   = TASK.normal
   beautiful.tasklist_bg_focus    = TASK.focus
   beautiful.tasklist_bg_minimize = TASK.min
   beautiful.tasklist_bg_urgent   = TASK.urgent
 
-  -- animación de cada línea, guardada por widget (así no dependemos de qué objeto
-  -- nos pase el tasklist en cada callback)
+  -- animation of each line, stored per widget (so we don't depend on which object
+  -- the tasklist passes us in each callback)
   local task_anim = setmetatable({}, { __mode = "k" })
 
-  -- OJO: el tasklist le pone su propio shape (nil = cuadrado) al background_role en cada
-  -- actualización, por eso la forma se vuelve a aplicar acá, después de que él termina.
+  -- NOTE: the tasklist sets its own shape (nil = square) on background_role on every
+  -- update, so the shape is applied again here, after it finishes.
   local function task_shape(cr, w, h)
     gears.shape.rounded_rect(cr, w, h, math.min(w, h) / 2)
   end
@@ -171,7 +171,7 @@ function M.build(s, opts)
       widget = wibox.container.background,
       create_callback = function(self2, c)
         local line = self2:get_children_by_id("background_role")[1]
-        -- la línea "crece" al abrirse la ventana
+        -- the line "grows" when the window opens
         task_anim[line] = anim.new {
           duration = TASK.dur,
           pos      = 0,
@@ -191,7 +191,7 @@ function M.build(s, opts)
   }
   local center = wibox.widget { tasks, halign = "center", valign = "center", widget = wibox.container.place }
 
-  -- ---------- ABAJO: ajustes rápidos ----------
+  -- ---------- BOTTOM: quick settings ----------
   local wifi_off, vol_muted = false, false
 
   local wifi_w, set_wifi = launcher(I.wifi_on, 22, function() end)
@@ -222,7 +222,7 @@ function M.build(s, opts)
   }
   qs.visible = false
 
-  -- panel de ajustes rápidos: igual que ui/bar/modules/actions.lua del repo (0.2 s)
+  -- quick settings panel (0.2 s)
   local qs_open = false
   local qs_anim = anim.new {
     duration = 0.2,
@@ -248,7 +248,7 @@ function M.build(s, opts)
     layout  = wibox.layout.fixed.vertical,
   }
 
-  -- ---------- RELOJ ----------
+  -- ---------- CLOCK ----------
   local hour_w, set_hour = ui.label { text = "00", size = 24, bold = true, color = C.fg,   halign = "center" }
   local min_w,  set_min  = ui.label { text = "00", size = 24, bold = true, color = C.blue, halign = "center" }
   local clock = click(
@@ -267,7 +267,7 @@ function M.build(s, opts)
     end,
   }
 
-  -- ---------- SELECTOR DE LAYOUT + TOOLTIP ----------
+  -- ---------- LAYOUT SELECTOR + TOOLTIP ----------
   local layout_icon = wibox.widget {
     image         = layout_img(s),
     resize        = true,
@@ -323,7 +323,7 @@ function M.build(s, opts)
     layout  = wibox.layout.fixed.vertical,
   }
 
-  -- ---------- VENTANA ----------
+  -- ---------- WINDOW ----------
   local bar = wibox {
     screen  = s,
     type    = "dock",
@@ -336,7 +336,7 @@ function M.build(s, opts)
     width   = BAR.w,
     height  = h,
   }
-  bar:struts { left = BAR.x + BAR.w }  -- :exclusive true
+  bar:struts { left = BAR.x + BAR.w }  -- exclusive: reserves the space
 
   bar:setup {
     {

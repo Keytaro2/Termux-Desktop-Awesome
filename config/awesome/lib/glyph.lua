@@ -1,11 +1,11 @@
 -- lib/glyph.lua
--- Utilidades chicas compartidas por date1, menu1, menu2, powermenu y screnshoot.
+-- Small helpers shared by date1, menu1, menu2, powermenu and screnshoot.
 --
---   G.char(0xF489)  -> el caracter UTF-8 de ese codepoint (sirve en Lua 5.1/5.3/5.4/LuaJIT).
---                      Los iconos Nerd Font usan codepoints privados que se pierden al
---                      copiar/pegar; así quedan escritos como número y no se rompen.
---   G.center_xy(s, w, h, dx, dy) -> x, y de una ventana w*h centrada en la pantalla s
---                      y desplazada (dx, dy): es el  :anchor "center" :x :y  de eww.
+--   G.char(0xF489)  -> the UTF-8 character of that codepoint (works in Lua 5.1/5.3/5.4/LuaJIT).
+--                      Nerd Font icons use private codepoints that get lost when
+--                      copy/pasting; written as a number they never break.
+--   G.center_xy(s, w, h, dx, dy) -> x, y of a w*h window centered on screen s
+--                      and shifted by (dx, dy).
 
 local M = {}
 
@@ -32,9 +32,9 @@ function M.center_xy(s, w, h, dx, dy)
          math.floor(g.y + (g.height - h) / 2 + (dy or 0))
 end
 
--- Ventana w*h pegada a la barra por la derecha y con el borde de abajo alineado con el de la
--- barra (igual que el dashboard en x y que el calendario). Valores de la barra: x 20, ancho 90,
--- alto 97 %. gap = separación con la barra (10 = la del dashboard, x 120).
+-- Window w*h stuck to the right of the bar with its bottom edge aligned with the bar's
+-- (same as the dashboard in x and the calendar). Bar values: x 20, width 90,
+-- height 97 %. gap = separation from the bar (10 = the dashboard's, x 120).
 M.BAR = { x = 20, w = 90, pct = 0.97, gap = 10 }
 function M.beside_bar(s, w, h)
   local g = s.geometry
@@ -43,7 +43,7 @@ function M.beside_bar(s, w, h)
   return g.x + M.BAR.x + M.BAR.w + M.BAR.gap, bottom - h
 end
 
--- Mantiene (x, y) dentro de la pantalla s para una ventana w*h
+-- Keeps (x, y) inside screen s for a w*h window
 function M.clamp_xy(s, x, y, w, h)
   local g = s.geometry
   x = math.max(g.x, math.min(x, g.x + g.width - w))

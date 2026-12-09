@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Botones Copy / Delete del popup de captura. Ya no usa eww ni jq.
-# Uso: screenshot_actions.sh copy|delete RUTA_IMAGEN
+# Copy / Delete buttons of the screenshot popup.
+# Usage: screenshot_actions.sh copy|delete IMAGE_PATH
 ACTION="$1"
 IMG="$2"
 

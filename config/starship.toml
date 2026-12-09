@@ -1,14 +1,14 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 add_newline = false
 
-# Nota cómo cambiamos $directory por ${custom.folder}
+# Note how $directory is replaced by ${custom.folder}
 format = "$character${custom.folder}$git_branch$git_status "
 
 [character]
 success_symbol = "[󰊠 ](fg:#a8e8c0)"
 error_symbol = "[󰊠 ](fg:#F2B8B5)"
 
-# CONECTAMOS CON TU NUEVO SCRIPT
+# HOOK INTO THE FOLDER ICON SCRIPT
 [custom.folder]
 command = "bash ~/.config/folder_icon.sh"
 when = "true"

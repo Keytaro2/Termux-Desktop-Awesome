@@ -1,14 +1,14 @@
 -- ui/sysnotify.lua
--- Puente con naughty + render/animación del popup (toast). Separado de
--- ui/notifications.lua (que se queda con el panel/historial, la cola externa y
--- la música) — igual que AlphaTechnolog lo tiene todo junto en ui/notifications.lua.
+-- Bridge to naughty + popup (toast) rendering/animation. Separate from
+-- ui/notifications.lua (which keeps the panel/history, the external queue and
+-- the music watcher).
 --
 -- API:
 --   local sysnotify = require("ui.sysnotify")
 --   sysnotify.show { kind=, header=, title=, body=, image=, cover=,
 --                     on_copy=, on_delete=, on_prev=, on_next= }
 --   sysnotify.hide(instant)
---   sysnotify.connect_naughty(notify_fn)  -- conecta request::display[_error] de naughty
+--   sysnotify.connect_naughty(notify_fn)  -- hooks naughty's request::display[_error]
 
 local awful = require("awful")
 local gears = require("gears")
@@ -21,15 +21,15 @@ local C     = ui.c
 local M = {}
 
 -- =========================================
--- CONFIG (mismas medidas que el popup del .yuck original)
+-- CONFIG
 -- =========================================
 local CFG = {
-  popup_w            = 380,  -- :width "380px" (ancho sin tocar, como lo tenías)
-  popup_margin       = 20,   -- :x "-20px"
-  popup_y            = 15,   -- :y "15px"
-  popup_dur          = 0.35, -- segundos (rubato, sin fade)
-  popup_time         = 4,    -- segundos visible (popups simples)
-  popup_time_actions = 6,    -- popups con botones (Copy/Delete, Previous/Next)
+  popup_w            = 380,  -- popup width
+  popup_margin       = 20,   -- x margin
+  popup_y            = 15,   -- y offset
+  popup_dur          = 0.35, -- seconds (rubato, no fade)
+  popup_time         = 4,    -- seconds visible (simple popups)
+  popup_time_actions = 6,    -- popups with buttons (Copy/Delete, Previous/Next)
 }
 
 local function primary()
@@ -52,7 +52,7 @@ end
 -- =========================================
 -- POPUP
 -- =========================================
-local pop -- popup actual { popup, anim, timer }
+local pop -- current popup { popup, anim, timer }
 
 function M.hide(instant)
   if not pop then return end
@@ -68,7 +68,7 @@ function M.hide(instant)
 end
 
 local function build_popup_card(spec, close)
-  -- CABECERA
+  -- HEADER
   local header
   if spec.kind == "screenshot" or spec.kind == "music" then
     local thumb = ui.image(spec.image or spec.cover, 32, 32, gears.shape.circle)
@@ -104,7 +104,7 @@ local function build_popup_card(spec, close)
     ui.margin(info, 0, 0, has_actions and 16 or 6, 0),
     layout = wibox.layout.fixed.vertical,
   }
-  -- click en la parte de texto = cerrar (como el eventbox del original)
+  -- click on the text area = close
   top:buttons(gears.table.join(awful.button({}, 1, close)))
 
   local content
@@ -161,9 +161,9 @@ function M.show(spec)
     x       = g.x + g.width,
     y       = fy,
   }
-  cur.closed_x = g.x + g.width -- fuera de pantalla, a la derecha
+  cur.closed_x = g.x + g.width -- off-screen, to the right
 
-  -- ANIMACIÓN (rubato): x va de fuera de pantalla a su sitio, sin fade
+  -- ANIMATION (rubato): x goes from off-screen to its place, no fade
   cur.anim = anim.new {
     duration = CFG.popup_dur,
     pos      = cur.closed_x,
@@ -183,7 +183,7 @@ function M.show(spec)
     callback    = function() if pop == cur then M.hide(false) end end,
   }
 
-  -- Mientras el mouse está encima no se cierra solo
+  -- While the mouse is over it, it doesn't close by itself
   card:connect_signal("mouse::enter", function() cur.timer:stop() end)
   card:connect_signal("mouse::leave", function()
     if pop == cur and not cur.closing then cur.timer:again() end
@@ -197,9 +197,9 @@ function M.show(spec)
 end
 
 -- =========================================
--- PUENTE NAUGHTY -> panel Lua
--- (antes vivía suelto en rc.lua; igual que AlphaTechnolog lo tiene junto al
--- render del popup, en un solo módulo: ui/notifications.lua)
+-- NAUGHTY BRIDGE -> Lua panel
+-- (it used to live loose in rc.lua; now kept next to the popup render,
+-- in a single module)
 -- =========================================
 local bridge_connected = false
 function M.connect_naughty(notify_fn)
@@ -208,7 +208,7 @@ function M.connect_naughty(notify_fn)
 
   local naughty = require("naughty")
 
-  -- aviso de errores (incluye los de arranque de Awesome)
+  -- error notices (including Awesome startup errors)
   naughty.connect_signal("request::display_error", function(message, startup)
     naughty.notification {
       urgency = "critical",
@@ -217,8 +217,8 @@ function M.connect_naughty(notify_fn)
     }
   end)
 
-  -- notificaciones del sistema (dbus / notify-send) -> mismo pipeline que
-  -- la cola externa y la música: se guardan en el panel y muestran popup
+  -- system notifications (dbus / notify-send) -> same pipeline as
+  -- the external queue and the music watcher: saved in the panel and shown as a popup
   naughty.connect_signal("request::display", function(n)
     notify_fn {
       app   = tostring(n.app_name or "System"),

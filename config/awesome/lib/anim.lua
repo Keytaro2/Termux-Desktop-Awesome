@@ -1,16 +1,16 @@
 -- lib/anim.lua
--- Animaciones: usa rubato (https://github.com/andOrlando/rubato) y, si rubato no carga o no
--- anima, cae a un motor propio con la MISMA curva (cuadrática in/out), así las animaciones
--- nunca desaparecen. Lo que pasó se anota en  ~/.cache/awesome-anim.log
+-- Animations: uses rubato (https://github.com/andOrlando/rubato) and, if rubato fails to load or
+-- doesn't animate, falls back to a built-in engine with the SAME curve (quadratic in/out), so the
+-- animations never disappear. What happened is logged to  ~/.cache/awesome-anim.log
 --
--- Uso:
+-- Usage:
 --   local a = anim.new {
 --     duration  = 0.35,
 --     pos       = 0,
---     on_update = function(p) ... end,   -- p va de pos al destino (0..1 o el rango que uses)
+--     on_update = function(p) ... end,   -- p goes from pos to the target (0..1 or whatever range you use)
 --   }
---   a:set(1)      -- anima hacia 1
---   a:snap(0)     -- salta sin animar
+--   a:set(1)      -- animates towards 1
+--   a:snap(0)     -- jumps without animating
 
 local gears = require("gears")
 local glib  = require("lgi").GLib
@@ -19,7 +19,7 @@ local M = {}
 
 -- ---------- log ----------
 local LOG_DIR = (os.getenv("HOME") or "") .. "/.cache"
-pcall(gears.filesystem.make_directories, LOG_DIR)   -- ~/.cache puede no existir
+pcall(gears.filesystem.make_directories, LOG_DIR)   -- ~/.cache may not exist
 local LOG = LOG_DIR .. "/awesome-anim.log"
 local function log(msg)
   local f = io.open(LOG, "a")
@@ -27,8 +27,8 @@ local function log(msg)
 end
 do local f = io.open(LOG, "w"); if f then f:close() end end
 
--- ---------- buscar rubato ----------
--- Prueba varias rutas (lib/rubato/init.lua, lib/rubato/rubato/init.lua, ...) y apunta los errores
+-- ---------- find rubato ----------
+-- Tries several paths (lib/rubato/init.lua, lib/rubato/rubato/init.lua, ...) and records the errors
 local rubato, errors = nil, {}
 for _, name in ipairs {
   "lib.rubato", "lib.rubato.init", "lib.rubato.rubato", "rubato", "modules.rubato", "utils.rubato",
@@ -36,23 +36,23 @@ for _, name in ipairs {
   local ok, mod = pcall(require, name)
   if ok and type(mod) == "table" and mod.timed then
     rubato = mod
-    log("rubato cargado con require('" .. name .. "')")
+    log("rubato loaded with require('" .. name .. "')")
     break
   else
-    errors[#errors + 1] = name .. " -> " .. tostring(ok and "no tiene .timed" or mod):sub(1, 160)
+    errors[#errors + 1] = name .. " -> " .. tostring(ok and "has no .timed" or mod):sub(1, 160)
   end
 end
 if not rubato then
-  log("rubato NO se pudo cargar; se usa el motor propio. Intentos:")
+  log("rubato could NOT be loaded; using the built-in engine. Attempts:")
   for _, e in ipairs(errors) do log("   " .. e) end
 end
 
-M.available = true          -- siempre hay animación (rubato o motor propio)
+M.available = true          -- there is always animation (rubato or the built-in engine)
 M.rubato    = rubato ~= nil
 
--- ---------- motor propio ----------
+-- ---------- built-in engine ----------
 local function now() return glib.get_monotonic_time() / 1e6 end
-local function ease(t)       -- cuadrática in/out, como el easing por defecto de rubato
+local function ease(t)       -- quadratic in/out, like rubato's default easing
   if t < 0.5 then return 2 * t * t end
   return 1 - 2 * (1 - t) * (1 - t)
 end
@@ -73,7 +73,7 @@ function M.new(o)
     if o.on_update then o.on_update(p) end
   end
 
-  -- ----- motor propio -----
+  -- ----- built-in engine -----
   local timer
   local function stop_builtin()
     if timer then timer:stop(); timer = nil end
@@ -99,7 +99,7 @@ function M.new(o)
       duration    = duration,
       pos         = self.pos,
       rate        = o.rate or 60,
-      override_dt = o.override_dt ~= false,   -- igual que AlphaTechnolog/dotfiles
+      override_dt = o.override_dt ~= false,   -- same as AlphaTechnolog/dotfiles
       subscribed  = fire,
     }
     if o.intro then args.intro = o.intro end
@@ -108,7 +108,7 @@ function M.new(o)
     if ok then
       self.timed = t
     else
-      log("rubato.timed falló (" .. tostring(t):sub(1, 160) .. "); motor propio para esta animación")
+      log("rubato.timed failed (" .. tostring(t):sub(1, 160) .. "); using the built-in engine for this animation")
     end
   end
 
@@ -122,12 +122,12 @@ function M.new(o)
     if self.timed and not force_builtin then
       local before = self.fires
       self.timed.target = target
-      -- vigilante: si rubato no dispara ni un frame, se cambia al motor propio
+      -- watchdog: if rubato doesn't fire a single frame, switch to the built-in engine
       if target ~= self.pos then
         gears.timer.start_new(math.max(0.25, duration * 0.5), function()
           if self.fires == before and self.pos ~= target then
             force_builtin = true
-            log("rubato no animó (0 frames); se cambia al motor propio. ¿falta el parche math.floor en timed.lua?")
+            log("rubato did not animate (0 frames); switching to the built-in engine. Is the math.floor patch missing in timed.lua?")
             self.timed = nil
             run_builtin(target)
           end
@@ -139,7 +139,7 @@ function M.new(o)
     end
   end
 
-  -- Salta sin animar (útil al inicializar)
+  -- Jumps without animating (useful when initializing)
   function self:snap(value)
     self.target = value
     stop_builtin()

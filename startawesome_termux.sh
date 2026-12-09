@@ -29,11 +29,6 @@ fi
 export GALLIUM_DRIVER=virpipe
 export MESA_GL_VERSION_OVERRIDE=4.0
 
-# Required configuration for Watch Music
-pkill -f '/data/data/com.termux/files/home/.config/eww/scripts/watch_music.sh'
-# INICIAMOS EL SCRIPT DE NUEVO EN SEGUNDO PLANO
-bash /data/data/com.termux/files/home/.config/eww/scripts/watch_music.sh &
-
 # Run awesome Desktop
 env DISPLAY=:0 dbus-launch --exit-with-session awesome & > /dev/null 2>&1
 exit 0

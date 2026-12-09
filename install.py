@@ -8,12 +8,20 @@ Run it from anywhere, after cloning the repository:
     cd Termux-Desktop-Awesome
     python install.py
 
+Usage:
+    python install.py                # installs everything
+    python install.py --no-packages  # doesn't touch packages (just copies files)
+    python install.py -y             # answer "yes" to every question
+
 Options:
     -y, --yes          answer "yes" to every question (non-interactive)
     --pokeget          install pokeget without asking
     --no-pokeget       skip pokeget without asking
     --no-packages      do not run pkg/pip (only copy the configuration)
+    --reload           run termux-reload-settings at the very end
     --force            run even if this does not look like Termux
+
+It is safe to run it multiple times: it backs up whatever it replaces.
 
 Expected repository layout (everything is optional, missing items are skipped):
 
@@ -44,26 +52,25 @@ BIN_PATH = PREFIX / "bin"
 CONFIG = HOME / ".config"
 
 
-# --- Color Settings ----------------------------------------------------------
-class Colors:
-    PINK = "\033[95m"
-    BLUE = "\033[94m"
-    GREEN = "\033[92m"
-    YELLOW = "\033[93m"
-    RED = "\033[91m"
-    RESET = "\033[0m"
+# --- Output style ------------------------------------------------------------
+# Bold blue arrows (#7aa2f7, the blue of the theme), bold yellow "!!" for warnings.
+BLUE = "\033[1;38;2;122;162;247m"
+YELLOW = "\033[1;33m"
+RED = "\033[1;31m"
+GREEN = "\033[1;32m"
+RESET = "\033[0m"
 
 
-def info(msg):
-    print(f"{Colors.BLUE}[+] {msg}{Colors.RESET}")
+def say(msg):
+    print(f"{BLUE}==>{RESET} {msg}")
 
 
 def warn(msg):
-    print(f"{Colors.YELLOW}[!] {msg}{Colors.RESET}")
+    print(f"{YELLOW}!!{RESET}  {msg}")
 
 
 def fail(msg):
-    print(f"{Colors.RED}[x] {msg}{Colors.RESET}")
+    print(f"{RED}xx{RESET}  {msg}")
 
 
 # --- Helpers -----------------------------------------------------------------
@@ -78,7 +85,7 @@ def ask_yes_no(question, assume_yes=False, default=False):
         return True
     hint = "(yes/No)" if not default else "(Yes/no)"
     while True:
-        answer = input(f"{Colors.YELLOW}{question} {hint}: {Colors.RESET}").strip().lower()
+        answer = input(f"{BLUE}==>{RESET} {question} {hint}: ").strip().lower()
         if answer == "":
             return default
         if answer in ("yes", "y"):
@@ -144,32 +151,44 @@ def looks_like_termux():
 
 
 # --- Steps -------------------------------------------------------------------
+# Required: the desktop does not work without these. A failure is reported loudly.
+REQUIRED_PACKAGES = [
+    "awesome", "termux-x11-nightly", "xorg-xrdb", "xorg-xsetroot", "fontconfig-utils",
+    "pulseaudio", "virglrenderer-android", "xfce4", "picom", "rofi", "feh", "thunar",
+    "audacious", "maim", "slop", "jq", "python", "python-pip", "pygobject",
+    "git", "wget", "curl",
+]
+# Recommended: if one doesn't exist for your architecture, it is skipped.
+OPTIONAL_PACKAGES = [
+    "termux-api", "firefox", "zsh", "kitty", "freetype", "lxappearance", "neovim-nightly",
+    "rust", "chafa", "cava", "neofetch", "starship", "lsd", "w3m",
+]
+
+
 def install_packages(install_pokeget):
-    # NOTE: eww is gone: bar, dashboard, menus, notifications and powermenu are Lua now.
-    base = (
-        "python python-pip git wget curl termux-x11-nightly pulseaudio "
-        "firefox zsh kitty termux-api virglrenderer-android fontconfig-utils freetype xfce4 "
-        "jq lxappearance neovim-nightly rust chafa slop maim pygobject xorg-xsetroot xorg-xrdb"
-    )
-    apps = (
-        "audacious cava awesome rofi thunar picom neofetch feh starship lsd w3m"
-    )
-    info("Enabling extra repositories (x11-repo, tur-repo)...")
-    if not run("pkg install -y x11-repo tur-repo"):
-        warn("Could not enable x11-repo/tur-repo (continuing).")
-    info("Installing necessary packages...")
-    if not run(f"pkg install -y {base}"):
-        warn("Some base packages failed to install (continuing).")
-    if not run(f"pkg install -y {apps}"):
-        warn("Some desktop packages failed to install (continuing).")
+    say("Termux X11 and TUR repositories")
+    if not run("pkg install -y x11-repo tur-repo > /dev/null 2>&1"):
+        warn("couldn't add x11-repo / tur-repo (moving on)")
+    # required
+    for p in REQUIRED_PACKAGES:
+        say(f"pkg install {p}")
+        if not run(f"pkg install -y {p}"):
+            warn(f"FAILED {p}  (install it by hand: pkg install {p})")
+    # recommended
+    for p in OPTIONAL_PACKAGES:
+        say(f"pkg install {p} (optional)")
+        if not run(f"pkg install -y {p} > /dev/null 2>&1"):
+            warn(f"optional not available: {p}")
+    say("pip install pyxdg pywal")
     if not run("pip install pyxdg pywal"):
         warn("pip could not install pyxdg/pywal (continuing).")
 
     if install_pokeget:
-        info("Installing pokeget...")
-        run("cargo install pokeget")
+        say("cargo install pokeget")
+        if not run("cargo install pokeget"):
+            warn("FAILED pokeget  (try later: cargo install pokeget)")
     else:
-        info("Skipping pokeget.")
+        say("Skipping pokeget.")
 
 
 def deploy_config():
@@ -215,7 +234,7 @@ def deploy_config():
         if not theme_dir.is_dir():
             warn(f"{theme_dir} does not exist yet (is the 'awesome' package installed?). Creating it.")
         copy_into(layouts_src, theme_dir)
-        info(f"Layouts copied to {theme_dir / 'layouts'}")
+        say(f"Layouts copied to {theme_dir / 'layouts'}")
 
     # Executables -> $PREFIX/bin
     for exe in ("panes", "colortest", "sfetch"):
@@ -241,7 +260,7 @@ def ensure_rubato():
     dest = CONFIG / "awesome/lib/rubato"
     if (dest / "timed.lua").is_file() or not (CONFIG / "awesome").is_dir():
         return
-    info("lib/rubato is empty (git submodule). Downloading rubato...")
+    say("lib/rubato is empty (git submodule). Downloading rubato...")
     if dest.is_dir() and not any(dest.iterdir()):
         dest.rmdir()
     if dest.exists():
@@ -264,35 +283,7 @@ def patch_rubato():
     text = timed.read_text()
     if "initial_dt * 1000" in text and "math.floor(initial_dt * 1000)" not in text:
         timed.write_text(text.replace("initial_dt * 1000", "math.floor(initial_dt * 1000)"))
-        info("Patched lib/rubato/timed.lua (integer timer interval).")
-
-
-def migrate_legacy_eww():
-    """If an old ~/.config/eww exists, bring its scripts/assets to the Lua setup.
-    Nothing is overwritten and nothing is deleted."""
-    legacy = CONFIG / "eww"
-    awesome = CONFIG / "awesome"
-    if not legacy.is_dir() or not awesome.is_dir():
-        return
-    info("Old ~/.config/eww found: copying its scripts and assets to ~/.config/awesome ...")
-    for sub in ("scripts", "assets"):
-        origin = legacy / sub
-        if not origin.is_dir():
-            continue
-        dest = awesome / sub
-        dest.mkdir(parents=True, exist_ok=True)
-        for item in origin.iterdir():
-            if item.name == "logger.sh" and sub == "scripts":
-                continue                      # keep the new logger.sh
-            target = dest / item.name
-            if target.exists():
-                continue                      # like `cp -rn`
-            if item.is_dir():
-                copy_tree(item, target)
-            else:
-                shutil.copy2(item, target)
-    for sh_file in (awesome / "scripts").glob("*.sh"):
-        sh_file.chmod(0o755)
+        say("Patched lib/rubato/timed.lua (integer timer interval).")
 
 
 def install_fonts_and_cursor():
@@ -318,13 +309,13 @@ def install_fonts_and_cursor():
     if font_src.exists():
         (HOME / ".termux").mkdir(parents=True, exist_ok=True)
         shutil.copy2(font_src, HOME / ".termux/font.ttf")
-        # NO se llama termux-reload-settings aquí: relanza la actividad de Termux y en algunos
-        # equipos (Android 12) la app se cierra con "Wrong state class ... View State", matando
-        # el instalador a medias. Se hace al final y solo si se pide con --reload.
+        # termux-reload-settings is NOT called here: it relaunches the Termux activity and on
+        # some devices (Android 12) the app closes with "Wrong state class ... View State",
+        # killing the installer half way. It runs at the very end, and only with --reload.
 
 
 def setup_shells():
-    info("Setting up Shell environment...")
+    say("Setting up Shell environment...")
     cargo_export = "export PATH=$PATH:$HOME/.cargo/bin"
 
     shell_configs = [
@@ -369,8 +360,7 @@ def main():
     args = parse_args()
     os.chdir(REPO)       # works no matter where the script is launched from
 
-    run("clear")
-    print(f"{Colors.PINK}=== Termux-Desktop-Awesome Installer ==={Colors.RESET}")
+    say("Termux-Desktop-Awesome installer")
 
     if not looks_like_termux() and not args.force:
         fail("This installer is meant for Termux. Use --force to run it anyway.")
@@ -383,38 +373,44 @@ def main():
         elif args.no_pokeget:
             install_pokeget = False
         else:
-            print(f"{Colors.YELLOW}[!] Warning: 'pokeget' compiles with cargo and is a HEAVY package.")
-            print(f"    It may take a long time and consume a lot of storage and battery.{Colors.RESET}")
+            warn("'pokeget' compiles with cargo and is a HEAVY package.")
+            warn("It may take a long time and consume a lot of storage and battery.")
             install_pokeget = ask_yes_no("Do you want to install pokeget?", args.yes, default=False)
 
-    info("Preparing the environment......")
+    say("Preparing the environment")
     sleep(1)
 
     if not args.no_packages:
         install_packages(install_pokeget)
 
     deploy_config()
-    migrate_legacy_eww()
     ensure_rubato()
     patch_rubato()
     install_fonts_and_cursor()
     setup_shells()
 
-    print(f"{Colors.GREEN}[✓] Installation finished!{Colors.RESET}")
+    say("Done.")
     if args.reload:
         run("termux-reload-settings")
     else:
-        warn("To apply the new Termux font/colors: close Termux completely (swipe it away) and "
-             "open it again. (termux-reload-settings was NOT run on purpose; use --reload to run it.)")
-    print(f"{Colors.BLUE}    Start the desktop with:{Colors.RESET}")
-    print("      termux-x11 :0 &   then   DISPLAY=:0 awesome")
-    print(f"{Colors.BLUE}    If awesome restarts once on the first launch, that is the cursor theme "
-          f"being applied (see ~/.cache/awesome-cursor.log).{Colors.RESET}")
+        warn("Close Termux completely (swipe it away) and open it again so it picks up the "
+             "new font/colors. (termux-reload-settings was NOT run on purpose; use --reload.)")
+    print(f"""
+  Start it:     ./startawesome_termux.sh
+                (or by hand:  termux-x11 :0 &   then   DISPLAY=:0 awesome)
+  Music:        audacious -p ~/storage/music
+                termux-setup-storage   (once; gives access to your music and screenshots)
+  Looks tiny:   raise Xft.dpi in ~/.Xresources (120, 144, 160...)
+  First launch: awesome may restart once: that is the cursor theme being applied
+                (see ~/.cache/awesome-cursor.log)
+  Read the README.md for shortcuts and troubleshooting.
+""")
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print(f"\n{Colors.PINK}[!] Installation cancelled {Colors.RESET}")
+        print()
+        warn("Installation cancelled")
         sys.exit(0)

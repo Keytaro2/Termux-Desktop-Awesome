@@ -10,10 +10,10 @@ set_mic_vol() {
     pactl set-source-volume @DEFAULT_SOURCE@ "$1%"
 }
 
-# If no number is passed, Eww will use the script to check the status
+# If no number is passed, print the current microphone volume
 if [ -z "$1" ]; then
     get_mic_vol
-# If Eww sends a number (when you move the slider), adjust the volume
+# If a number is passed (e.g. from a slider), set the volume
 else
     set_mic_vol "$1"
 fi

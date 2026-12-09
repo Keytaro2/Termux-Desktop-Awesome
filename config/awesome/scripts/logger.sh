@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# scripts/logger.sh — manda un aviso al popup de Awesome.
-# Uso:  logger.sh APP TITULO MENSAJE [IMAGEN]
-# Escribe una línea en ~/.cache/awesome-notify.queue; notifications/init.lua la lee
-# con `tail -F` (no necesita awesome-client ni dbus).
+# scripts/logger.sh — sends a notice to the Awesome popup.
+# Usage:  logger.sh APP TITLE MESSAGE [IMAGE]
+# Appends a line to ~/.cache/awesome-notify.queue; ui/notifications.lua reads it
+# with `tail -F` (no awesome-client or dbus needed).
 Q="$HOME/.cache/awesome-notify.queue"
 mkdir -p "$(dirname "$Q")"
 clean() { printf '%s' "$1" | tr '\t\r\n' '   '; }

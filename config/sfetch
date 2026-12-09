@@ -1,5 +1,5 @@
 #!/bin/bash
-# Colores para los fantasmas de Pacman
+# Colors for the Pacman ghosts
 G_BLACK="\e[38;2;60;60;60m󰊠\e[0m"
 G_RED="\e[38;2;237;106;127m󰊠\e[0m"
 G_GREEN="\e[38;2;168;232;192m󰊠\e[0m"
@@ -9,13 +9,13 @@ G_MAGENTA="\e[38;2;198;160;246m󰊠\e[0m"
 G_CYAN="\e[38;2;145;215;227m󰊠\e[0m"
 G_WHITE="\e[38;2;244;244;244m󰊠\e[0m"
 
-# Colores de iconos
-C_OS="\e[38;2;168;232;192m󰌢\e[0m"       # Verde
-C_KERNEL="\e[38;2;198;160;246m\e[0m"   # Morado
-C_SHELL="\e[38;2;98;160;234m\e[0m"     # Azul
-C_USER="\e[38;2;237;106;127m\e[0m"     # Rojo/Rosa
+# Icon colors
+C_OS="\e[38;2;168;232;192m󰌢\e[0m"       # Green
+C_KERNEL="\e[38;2;198;160;246m\e[0m"   # Purple
+C_SHELL="\e[38;2;98;160;234m\e[0m"     # Blue
+C_USER="\e[38;2;237;106;127m\e[0m"     # Red/Pink
 
-# Detectar información del sistema
+# Detect system information
 USER_HOST="Keytaro@samsung"
 OS="Termux"
 KERNEL="$(uname)"

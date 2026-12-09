@@ -1,24 +1,24 @@
 -- powermenu/init.lua
--- Port a Lua de powermenu.yuck + powermenu.scss (menú de apagado a pantalla completa).
+-- Full-screen power menu.
 --
--- yuck: ventana 100% x 100% · avatar circular (assets/pfp.png) · "Hey" + "Keytaro!" ·
---       "What do you want to do?" · 4 botones: poweroff · reboot · logout · cerrar
--- scss: window  -> rgba(0,0,0,.6)          · fuente JetBrainsMono Nerd Font en todo
---       botones -> fondo rgba(26,27,38,.75), hover rgba(36,40,59,.95)
---                  power #f7768e · reboot #e0af68 · logout #bb9af7 · close #7aa2f7
+-- Layout: 100% x 100% window · circular avatar (assets/pfp.png) · "Hey" + "Keytaro!" ·
+--         "What do you want to do?" · 4 buttons: poweroff · reboot · logout · close
+-- Style:  window background rgba(0,0,0,.6) · JetBrainsMono Nerd Font everywhere
+--         buttons -> background rgba(26,27,38,.75), hover rgba(36,40,59,.95)
+--                    power #f7768e · reboot #e0af68 · logout #bb9af7 · close #7aa2f7
 --
--- TAMAÑOS: los del powermenu de AlphaTechnolog/dotfiles (ui/powermenu/init.lua), que son los que
---       el repo escribe en puntos de Pango y con dpi():  avatar 128x128 · saludo 20 pt · subtítulo
---       10 pt · glifos 32 pt dentro de un círculo con margen 2/18 (arriba-abajo / lados) ·
---       separación entre botones 18 · entre bloques 7 (saludo-subtítulo 2) · botones +10 arriba ·
---       margen general 12. Colores, textos, glifos y fondo siguen siendo los tuyos.
+-- SIZES: those of the powermenu in AlphaTechnolog/dotfiles (ui/powermenu/init.lua), written in
+--       Pango points with dpi():  avatar 128x128 · greeting 20 pt · subtitle
+--       10 pt · 32 pt glyphs inside a circle with margin 2/18 (top-bottom / sides) ·
+--       gap between buttons 18 · between blocks 7 (greeting-subtitle 2) · buttons +10 on top ·
+--       general margin 12. Colors, texts, glyphs and background are yours.
 --
--- Los 3 primeros botones llaman a  scripts/poweroff.sh {poweroff|reboot|logout}
--- (el mismo script que ya tenías en ~/.config/eww/scripts; migrar.sh lo copia).
--- Si ese script no existe, "logout" cierra Awesome igual.
+-- The first 3 buttons call  scripts/poweroff.sh {poweroff|reboot|logout}
+-- (located in ~/.config/awesome/scripts).
+-- If that script doesn't exist, "logout" still closes Awesome.
 --
--- Cerrar: botón de la X, o la tecla Escape.
--- Uso:  require("ui.powermenu").toggle()
+-- Close: the X button, or the Escape key.
+-- Usage:  require("ui.powermenu").toggle()
 
 local awful = require("awful")
 local gears = require("gears")
@@ -32,7 +32,7 @@ local M = {}
 
 local dpi = xresources.apply_dpi
 
--- puntos de Pango (como  font .. ' 20'  del repo) -> px que espera ui.label
+-- Pango points (like  font .. ' 20') -> px expected by ui.label
 local function pt(n)
   local d = xresources.get_dpi()
   if not d or d <= 0 then d = 96 end
@@ -41,30 +41,30 @@ end
 
 local CFG = {
   name     = "Keytaro!",
-  overlay  = "#00000066",    -- fondo si NO se puede capturar la pantalla (lo desenfoca picom)
-  -- Fondo borroso propio (no depende de picom): se captura la pantalla antes de abrir el menú,
-  -- se reduce y se vuelve a estirar (eso la desenfoca) y se oscurece con dim.
+  overlay  = "#00000066",    -- background if the screen can NOT be captured (picom blurs it)
+  -- Own blurred background (doesn't depend on picom): the screen is captured before opening the menu,
+  -- shrunk and stretched back (that blurs it) and darkened with dim.
   snapshot = true,
-  blur_div = 14,             -- más alto = más borroso (la captura se reduce 1/blur_div)
-  dim      = 0.30,           -- oscurecido encima del borroso (0 = nada, 1 = negro)
+  blur_div = 14,             -- higher = blurrier (the capture is shrunk by 1/blur_div)
+  dim      = 0.30,           -- darkening on top of the blur (0 = none, 1 = black)
   family   = ui.mono,
-  avatar   = 160,            -- dotfiles usa 128; más grande a pedido (círculo de la imagen)
+  avatar   = 160,            -- dotfiles use 128; bigger on request (circle of the image)
   greet_pt = 20,             -- dotfiles: font_name .. ' 20'
   hey      = "#c0caf5",
   name_c   = "#7aa2f7",
   sub_pt   = 10,             -- dotfiles: theme.font_size = 10
   btn_pt   = 32,             -- dotfiles: nerd_font .. ' 32'
-  btn_ratio = 1.5,          -- diámetro del círculo = glifo * 1.5 (igual para los 4 botones)
-  btn_m_y  = 2,              -- margen arriba/abajo del glifo (dpi)
-  btn_m_x  = 18,             -- margen a los lados del glifo (dpi)
+  btn_ratio = 1.5,          -- diameter of the circle = glyph * 1.5 (same for the 4 buttons)
+  btn_m_y  = 2,              -- margin above/below the glyph (dpi)
+  btn_m_x  = 18,             -- margin on the sides of the glyph (dpi)
   btn_bg   = "#1a1b26bf",    -- rgba(26, 27, 38, 0.75)
   btn_bg_h = "#24283bf2",    -- rgba(36, 40, 59, 0.95)
-  gap      = 18,             -- spacing entre botones (dpi)
-  block    = 7,              -- spacing entre avatar / textos / botones (dpi)
-  text_gap = 2,              -- spacing entre saludo y subtítulo (dpi)
-  btn_top  = 10,             -- margen extra arriba de los botones (dpi)
-  pad      = 12,             -- margen general (dpi)
-  overlap  = 40 / 37,        -- el -40px de eww a 37px de letra, en "em": se escala con el saludo
+  gap      = 18,             -- spacing between buttons (dpi)
+  block    = 7,              -- spacing between avatar / texts / buttons (dpi)
+  text_gap = 2,              -- spacing between greeting and subtitle (dpi)
+  btn_top  = 10,             -- extra margin above the buttons (dpi)
+  pad      = 12,             -- general margin (dpi)
+  overlap  = 40 / 37,        -- -40px at 37px font size, in "em": scales with the greeting
 }
 
 local SC     = ui.dir .. "scripts/"
@@ -88,17 +88,17 @@ local function power(action)
       awesome.quit()
     else
       require("ui.notifications").notify {
-        app = "Power", title = "poweroff.sh no encontrado",
-        body = "Copiá poweroff.sh a ~/.config/awesome/scripts/",
+        app = "Power", title = "poweroff.sh not found",
+        body = "Copy poweroff.sh to ~/.config/awesome/scripts/",
       }
     end
   end
 end
 
--- Botón redondo con glifo (btn-power / btn-reboot / btn-logout / btn-close).
--- Los 4 botones miden EXACTAMENTE lo mismo (círculo fijo). El glifo va en un textbox del mismo
--- tamaño que el círculo y centrado: antes el textbox medía lo justo del texto y los iconos de
--- Nerd Font, que se salen un poco de su caja, quedaban cortados.
+-- Round button with a glyph (btn-power / btn-reboot / btn-logout / btn-close).
+-- All 4 buttons are EXACTLY the same size (fixed circle). The glyph goes in a textbox of the same
+-- size as the circle, centered: before, the textbox was only as big as the text and the Nerd Font
+-- icons, which overflow their box a bit, were cut off.
 local function btn(cp, color, fn)
   local size = math.floor(pt(CFG.btn_pt) * CFG.btn_ratio + 0.5)
   local glyph = wibox.widget {
@@ -124,10 +124,10 @@ local function btn(cp, color, fn)
 end
 
 local function build()
-  -- avatar circular
+  -- circular avatar
   local avatar = ui.image(ASSETS .. "pfp.png", CFG.avatar, CFG.avatar, gears.shape.circle)
 
-  -- Saludo como en el repo: un solo textbox  "Hey <nombre en azul>"
+  -- Greeting: a single textbox  "Hey <name in blue>"
   local greet = wibox.widget {
     markup = string.format('<b><span foreground="%s">Hey </span><span foreground="%s">%s</span></b>',
                            CFG.hey, CFG.name_c, gears.string.xml_escape(CFG.name)),
@@ -148,7 +148,7 @@ local function build()
     layout  = wibox.layout.fixed.horizontal,
   }
 
-  -- columna del repo: avatar / (saludo + subtítulo, spacing 2) / botones (+10 arriba)
+  -- column: avatar / (greeting + subtitle, spacing 2) / buttons (+10 on top)
   local column = wibox.widget {
     {
       {
@@ -171,7 +171,7 @@ local function build()
   }
 
   win = wibox {
-    type    = "splash",    -- picom desenfoca SOLO las ventanas "splash" (assets/picom/picom.conf)
+    type    = "splash",    -- picom blurs ONLY "splash" windows (assets/picom/picom.conf)
     ontop   = true,
     visible = false,
     bg      = CFG.overlay,
@@ -189,7 +189,7 @@ local function build()
   grabber = kok and kg or nil
 end
 
--- Captura la pantalla y devuelve una versión reducida (borrosa al estirarla). nil si falla.
+-- Captures the screen and returns a shrunk version (blurry once stretched). nil on failure.
 local function blurred_snapshot(g)
   local ok, out = pcall(function()
     local src = gears.surface(root.content())
@@ -202,9 +202,9 @@ local function blurred_snapshot(g)
       cr:paint()
       return o
     end
-    local a = step(src, g.x, g.y, 4, g.width, g.height)           -- 1/4 de la pantalla
+    local a = step(src, g.x, g.y, 4, g.width, g.height)           -- 1/4 of the screen
     local aw, ah = gears.surface.get_size(a)
-    return step(a, 0, 0, CFG.blur_div / 4, aw, ah)                 -- y luego hasta 1/blur_div
+    return step(a, 0, 0, CFG.blur_div / 4, aw, ah)                 -- and then down to 1/blur_div
   end)
   if ok then return out end
   return nil
@@ -215,7 +215,7 @@ function M.show()
   if not win then build() end
   local g = s.geometry
   win:geometry { x = g.x, y = g.y, width = g.width, height = g.height }
-  -- la captura va ANTES de mostrar el menú, así no sale el propio menú en el fondo
+  -- the capture happens BEFORE showing the menu, so the menu itself doesn't appear in the background
   local snap = CFG.snapshot and blurred_snapshot(g) or nil
   if snap then
     local sw, sh = gears.surface.get_size(snap)

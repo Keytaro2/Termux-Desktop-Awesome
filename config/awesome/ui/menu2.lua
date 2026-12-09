@@ -1,19 +1,18 @@
 -- menu2/init.lua
--- Port a Lua de menu2.yuck (indicadores de apps abiertas).
+-- Indicators for open apps.
 --
--- yuck: 280x210 · anchor center · x -885px · y 160px
--- scss: .menu-box -> fondo #090E20, radio 15, padding 5 (siempre visible)
--- Fila 1: terminal, thunar, firefox, audacious, screenshot   (spacing 20)
--- Fila 2: notificación, scrcpy                              (spacing 20)
--- Entre filas: spacing 20. Iconos de 34px, cada uno con su color.
+-- Size: 280x210 · anchor center · x -885px · y 160px
+-- Style: background #090E20, radius 15, padding 5 (always visible)
+-- Row 1: terminal, thunar, firefox, audacious, screenshot   (spacing 20)
+-- Row 2: notification, scrcpy                               (spacing 20)
+-- Between rows: spacing 20. 34px icons, each one with its own color.
 --
--- En eww las variables show_* las prendían scripts externos (update_icons.sh, etc.).
--- Acá se calculan solas:
---   term/thunar/firefox/audacious -> mirando los clientes de Awesome (manage/unmanage)
---   scrcpy                        -> pgrep cada 1 s, SOLO mientras el menú está abierto
---   screenshot / notif             -> M.flash("screenshot") / M.flash("notif") los prende 3 s
+-- The state of each icon is computed here, on its own:
+--   term/thunar/firefox/audacious -> by watching Awesome's clients (manage/unmanage)
+--   scrcpy                        -> pgrep every 1 s, ONLY while the menu is open
+--   screenshot / notif            -> M.flash("screenshot") / M.flash("notif") turns them on for 3 s
 --
--- Uso:  require("ui.menu2").toggle()
+-- Usage:  require("ui.menu2").toggle()
 
 local awful = require("awful")
 local gears = require("gears")
@@ -29,13 +28,13 @@ local CFG = {
   dx = -885, dy = 160,
   icon_px = 34,
   gap = 20,
-  pad = 5,                -- .menu-box padding
-  radius = 15,            -- .menu-box border-radius
-  bg = "#090E20",         -- .menu-box background-color
+  pad = 5,                -- box padding
+  radius = 15,            -- box border radius
+  bg = "#090E20",         -- box background color
   flash_secs = 3,
 }
 
--- key, codepoint, color  (mismos glifos y colores que el yuck)
+-- key, codepoint, color
 local ICONS = {
   row1 = {
     { "term",      0xF489,  "#a8e8c0" },
@@ -50,7 +49,7 @@ local ICONS = {
   },
 }
 
--- patrones (en minúscula) para reconocer cada app entre los clientes
+-- patterns (lowercase) to recognize each app among the clients
 local MATCH = {
   term      = { "xfce4%-terminal" },
   thunar    = { "thunar" },
@@ -65,7 +64,7 @@ local win, row1, row2, labels, scrcpy_timer
 local flash_timers = {}
 
 -- =========================================
--- DIBUJO
+-- DRAWING
 -- =========================================
 local function rebuild()
   if not win then return end
@@ -88,15 +87,15 @@ local function set(key, value)
 end
 
 -- =========================================
--- DETECCIÓN
+-- DETECTION
 -- =========================================
 local function scan_clients()
   local found = { term = false, thunar = false, firefox = false, audacious = false }
   for _, c in ipairs(client.get()) do
-    local hay = ((c.class or "") .. " " .. (c.instance or "")):lower()
+    local haystack = ((c.class or "") .. " " .. (c.instance or "")):lower()
     for key, pats in pairs(MATCH) do
       for _, p in ipairs(pats) do
-        if hay:find(p) then found[key] = true end
+        if haystack:find(p) then found[key] = true end
       end
     end
   end
@@ -111,7 +110,7 @@ local function poll_scrcpy()
 end
 
 -- =========================================
--- CONSTRUCCIÓN
+-- BUILD
 -- =========================================
 local function build()
   labels = {}
@@ -119,7 +118,7 @@ local function build()
     for _, ic in ipairs(list) do
       labels[ic[1]] = (ui.label { text = G.char(ic[2]), size = CFG.icon_px, color = ic[3],
                                   family = ui.mono, box = 36,
-                                  halign = "center", valign = "center" })   -- font-family del :style del yuck
+                                  halign = "center", valign = "center" })   -- font family
     end
     return wibox.widget { spacing = CFG.gap, layout = wibox.layout.fixed.horizontal }
   end
@@ -128,7 +127,7 @@ local function build()
 
   local content = wibox.widget {
     row1, row2,
-    spacing = CFG.gap,       -- spacing 20 entre la fila 1 y la 2
+    spacing = CFG.gap,       -- spacing 20 between row 1 and row 2
     layout  = wibox.layout.fixed.vertical,
   }
 
@@ -143,16 +142,16 @@ local function build()
                                 pad = { CFG.pad, CFG.pad, CFG.pad, CFG.pad } }),
   }
 
-  -- 1 s como el defpoll del yuck, pero solo con el menú a la vista
+  -- every 1 s, but only while the menu is visible
   scrcpy_timer = gears.timer { timeout = 1, call_now = false, autostart = false, callback = poll_scrcpy }
 
   rebuild()
 end
 
--- Mantiene los iconos de apps al día aunque el menú esté cerrado (es barato: solo recorre clientes)
+-- Keeps the app icons up to date even while the menu is closed (cheap: it only walks the clients)
 client.connect_signal("manage",   function() if win and win.visible then scan_clients() end end)
 client.connect_signal("unmanage", function() if win and win.visible then
-  -- el cliente que se va todavía figura en client.get() dentro de "unmanage"
+  -- the client that is leaving is still listed in client.get() inside "unmanage"
   gears.timer.delayed_call(scan_clients)
 end end)
 
@@ -162,7 +161,7 @@ end end)
 function M.show()
   if not win then build() end
   local s = awful.screen.focused()
-  -- y: donde estaba (dy del yuck). x: solo la separación con la barra, igual que dashboard y date1
+  -- y: where it was. x: just the gap to the bar, same as dashboard and date1
   local _, y = G.center_xy(s, CFG.w, CFG.h, CFG.dx, CFG.dy)
   local x    = G.beside_bar(s, CFG.w, CFG.h)
   win.x, win.y = x, y
@@ -182,7 +181,7 @@ function M.toggle()
   if win and win.visible then M.hide() else M.show() end
 end
 
--- Prende un icono unos segundos (equivale a: eww update show_screenshot=true; sleep 3; ...=false)
+-- Turns an icon on for a few seconds
 --   require("ui.menu2").flash("screenshot")      require("ui.menu2").flash("notif", 5)
 function M.flash(key, secs)
   if state[key] == nil then return end
@@ -195,7 +194,7 @@ function M.flash(key, secs)
   end)
 end
 
--- Control manual: require("ui.menu2").set("notif", true)
+-- Manual control: require("ui.menu2").set("notif", true)
 function M.set(key, value)
   if state[key] ~= nil then set(key, value) end
 end

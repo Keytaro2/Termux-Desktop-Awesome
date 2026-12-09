@@ -1,9 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 export PATH="/data/data/com.termux/files/usr/bin:$PATH"
 
-CACHE_DIR="$HOME/.cache/eww/covers"
+CACHE_DIR="$HOME/.cache/awesome/covers"
 DEFAULT_IMG="$HOME/.config/awesome/assets/music.png"
-[ -f "$DEFAULT_IMG" ] || DEFAULT_IMG="$HOME/.config/eww/assets/music.png"
 
 mkdir -p "$CACHE_DIR"
 

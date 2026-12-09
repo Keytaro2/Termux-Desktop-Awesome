@@ -1,16 +1,16 @@
 -- menu1/init.lua
--- Port a Lua de menu1.yuck + menu1.scss (menú contextual del clic derecho + submenú AwesomeWM).
+-- Right-click context menu + AwesomeWM submenu.
 --
--- yuck: menu1 280x340 (anchor top left, se abre donde hiciste clic)
---       menu1_5 280x240 (submenú, se abre al tocar "AwesomeWM ►")
--- scss: .menu       -> fondo #090E20, radio 10, padding 25
---       .menu-item  -> letra 20px, padding 10, radio 60 (píldora), hover rgba(192,202,245,.08)
---       .menu-label -> margin-left -100  (el texto queda corrido 50px a la izquierda del centro)
---       .bspwm-label margin-left 15 · .arrow margin-left 30 + 22px · .menu-label-1-5 margin-left 15
+-- Main menu: 280x340 (anchor top left, opens where you clicked)
+-- Submenu:   280x240 (opens when you tap "AwesomeWM ►")
+-- Style: background #090E20, radius 10, padding 25
+-- Items: 20px font, padding 10, radius 60 (pill), hover rgba(192,202,245,.08)
+-- Label: margin-left -100 (the text sits 50px to the left of center)
+-- Submenu label margin-left 15 · arrow margin-left 30 + 22px
 --
--- Uso (rc.lua ya lo llama así):
---   require("ui.menu1").show(x, y)     -- clic derecho en el escritorio
---   require("ui.menu1").hide()         -- clic izquierdo en el escritorio
+-- Usage (rc.lua already calls it this way):
+--   require("ui.menu1").show(x, y)     -- right click on the desktop
+--   require("ui.menu1").hide()         -- left click on the desktop
 
 local awful = require("awful")
 local gears = require("gears")
@@ -22,20 +22,20 @@ local C     = ui.c
 local M = {}
 
 local CFG = {
-  w = 280, h = 340,        -- menu1
-  sw = 280, sh = 240,      -- menu1_5
+  w = 280, h = 340,        -- main menu
+  sw = 280, sh = 240,      -- submenu
   bg = "#090E20",
   radius = 10,
-  pad = 25,                -- .menu padding
-  item_px = 20,            -- .menu-item font-size
-  item_pad = 10,           -- .menu-item padding (10px 10px)
+  pad = 25,                -- menu padding
+  item_px = 20,            -- item font size
+  item_pad = 10,           -- item padding (10px 10px)
   fg = "#c0caf5",
   hover = "#c0caf514",     -- rgba(192, 202, 245, 0.08)
-  label_shift = 100,       -- .menu-label { margin-left: -100px } -> centro corrido 50px a la izquierda
-  bspwm_ml = 15,           -- .bspwm-label
-  arrow_ml = 30,           -- .arrow
+  label_shift = 100,       -- label shifted: center moved 50px to the left
+  bspwm_ml = 15,           -- "AwesomeWM" label margin
+  arrow_ml = 30,           -- arrow margin
   arrow_px = 22,
-  sub_ml = 15,             -- .menu-label-1-5
+  sub_ml = 15,             -- submenu label margin
 }
 
 local main, sub
@@ -43,9 +43,9 @@ local sub_open = false
 local mx, my = 0, 0
 
 -- =========================================
--- ÍTEMS
+-- ITEMS
 -- =========================================
--- botón con forma de píldora y hover (transition de 200ms no se replica)
+-- pill-shaped button with hover (the 200ms transition is not replicated)
 local function pill(content, fn)
   local box = ui.box(ui.margin(content, CFG.item_pad, CFG.item_pad, CFG.item_pad, CFG.item_pad),
                      { shape = gears.shape.rounded_bar })
@@ -60,13 +60,13 @@ local function lbl(text, extra)
                      halign = extra.halign or "left", valign = "center" })
 end
 
--- menu-item: la etiqueta va centrada, pero corrida 50px a la izquierda (margin-left: -100px)
+-- menu item: the label is centered, but shifted 50px to the left
 local function item(text, fn)
   local l = lbl(text, { halign = "center" })
   return pill(ui.margin(l, 0, CFG.label_shift, 0, 0), fn)
 end
 
--- awesome-item: "AwesomeWM" + flecha pegados a la izquierda (el box no reparte espacio)
+-- awesome item: "AwesomeWM" + arrow stuck to the left (the box doesn't distribute space)
 local function awesome_item(fn)
   local l = lbl("AwesomeWM")
   local a = (ui.label { text = G.char(0x25BA), size = CFG.arrow_px, color = CFG.fg,
@@ -79,12 +79,12 @@ local function awesome_item(fn)
   return pill(row, fn)
 end
 
--- ítems del submenú (menu-item-1-5): texto a la izquierda con margin-left 15
+-- submenu items: text on the left with margin-left 15
 local function item_sub(text, fn)
   return pill(ui.margin(lbl(text), 0, 0, 0, CFG.sub_ml), fn)
 end
 
--- space-evenly de eww: todos los ítems reparten el alto por igual
+-- all the items share the height equally
 local function column(items)
   local col = wibox.widget { layout = wibox.layout.flex.vertical }
   for _, it in ipairs(items) do col:add(it) end
@@ -105,7 +105,7 @@ local function panel(content, w, h)
 end
 
 -- =========================================
--- ACCIONES (mismos comandos que el yuck)
+-- ACTIONS
 -- =========================================
 local function run(cmd)
   return function()
@@ -122,10 +122,10 @@ local function lua_do(fn)
 end
 
 -- =========================================
--- CONSTRUCCIÓN
+-- BUILD
 -- =========================================
 local function build()
-  -- menu1_5: submenú de AwesomeWM
+  -- menu1_5: AwesomeWM submenu
   sub = panel(column {
     item_sub("Edit Config",       run("kitty -e nvim ~/.config/awesome/rc.lua")),
     item_sub("Edit Config (GUI)", run("mousepad ~/.config/awesome/rc.lua")),
@@ -140,16 +140,16 @@ local function build()
       return
     end
     local s = awful.screen.focused()
-    -- el submenú nace pegado a la derecha del menú, alineado con el ítem "AwesomeWM" (el 6º)
+    -- the submenu is born next to the menu's right edge, aligned with the "AwesomeWM" item (the 6th)
     local sx = mx + CFG.w
     local sy = my + math.floor(CFG.h * 5 / 6)
-    if sx + CFG.sw > s.geometry.x + s.geometry.width then sx = mx - CFG.sw end  -- no se sale por la derecha
+    if sx + CFG.sw > s.geometry.x + s.geometry.width then sx = mx - CFG.sw end  -- don't go off the right edge
     sub.x, sub.y = G.clamp_xy(s, sx, sy, CFG.sw, CFG.sh)
     sub.visible = true
     sub_open = true
   end
 
-  -- menu1: menú principal ("Editor   " lleva espacios a propósito, igual que el yuck)
+  -- menu1: main menu ("Editor   " has trailing spaces on purpose)
   main = panel(column {
     item("Terminal",   run("xfce4-terminal --hide-menubar")),
     item("Explorer",   run("thunar")),
@@ -174,7 +174,7 @@ function M.show(x, y)
   local s = awful.screen.focused()
   local c = mouse.coords()
   mx, my = G.clamp_xy(s, x or c.x, y or c.y, CFG.w, CFG.h)
-  -- como en el rc.lua original: antes de abrir, cierra el submenú
+  -- like in the original rc.lua: close the submenu before opening
   if sub then sub.visible = false end
   sub_open = false
   main.x, main.y = mx, my

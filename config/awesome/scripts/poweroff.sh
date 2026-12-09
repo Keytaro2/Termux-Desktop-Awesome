@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Capture the argument sent by Eww (logout, reboot, poweroff)
+# Capture the action passed in by the caller (logout, reboot, poweroff)
 ACTION="$1"
 
 case "$ACTION" in

@@ -1,7 +1,6 @@
 -- lib/ui.lua
--- Helpers compartidos por bar, dashboard1 y notifications.
--- Aquí viven la paleta (los mismos colores de los .yuck) y utilidades
--- para que los tamaños en px sean idénticos a los de eww.
+-- Shared helpers for the bar, dashboard1 and notifications.
+-- The color palette and utilities live here, so sizes in px stay consistent everywhere.
 
 local awful     = require("awful")
 local gears     = require("gears")
@@ -12,7 +11,7 @@ local cairo     = require("lgi").cairo
 local M = {}
 
 -- =========================================
--- PALETA (copiada de los .yuck)
+-- PALETTE
 -- =========================================
 M.c = {
   bg      = "#020612fa",  -- rgba(2, 6, 18, 0.98)
@@ -31,18 +30,18 @@ M.c = {
   dark    = "#020612",
 }
 
--- Fuente base. Poné acá tu Nerd Font si querés (ej: "JetBrainsMono Nerd Font").
--- Con "Sans", Pango busca solo los glifos de iconos en tus fuentes instaladas.
+-- Base font. Put your Nerd Font here if you want (e.g. "JetBrainsMono Nerd Font").
+-- With "Sans", Pango looks up the icon glyphs in your installed fonts by itself.
 M.fontname = "Sans"
 
--- Fuente que piden los .scss/.yuck de date1, menu2, powermenu y screnshoot
+-- Font used by date1, menu2, powermenu and screnshoot
 M.mono = "JetBrainsMono Nerd Font"
 
--- Ruta base de la config
+-- Base path of the config
 M.dir = gears.filesystem.get_configuration_dir()
 
 -- =========================================
--- TIPOGRAFÍA: px (como eww/GTK) -> puntos de Pango
+-- TYPOGRAPHY: px (like GTK) -> Pango points
 -- =========================================
 function M.pt(px)
   local dpi = xresources.get_dpi()
@@ -58,7 +57,7 @@ local function markup(text, color)
   return string.format('<span foreground="%s">%s</span>', color, gears.string.xml_escape(tostring(text)))
 end
 
--- Devuelve (widget, setter). setter(texto, color_opcional). Opción box = N (ver abajo).
+-- Returns (widget, setter). setter(text, optional_color). Option box = N (see below).
 function M.label(o)
   local w = wibox.widget {
     font      = M.font(o.size or 14, o.bold, o.family),
@@ -68,8 +67,8 @@ function M.label(o)
     widget    = wibox.widget.textbox,
   }
   if o.wrap then w.wrap = "word_char" end
-  -- box = N: el textbox mide NxN y el glifo va centrado dentro. Los iconos Nerd Font se salen
-  -- un poco de su caja de texto y, sin este espacio extra, se recortan.
+  -- box = N: the textbox is NxN and the glyph is centered inside. Nerd Font icons overflow
+  -- their text box a bit and, without this extra space, they get cropped.
   if o.box then w.forced_width, w.forced_height = o.box, o.box end
   w._col = o.color or M.c.fg
   w.markup = markup(o.text or "", w._col)
@@ -80,7 +79,7 @@ function M.label(o)
   return w, set
 end
 
--- Trunca a n caracteres (como :limit-width de eww)
+-- Truncates to n characters
 function M.limit(text, n)
   text = tostring(text or "")
   local out, count = {}, 0
@@ -96,9 +95,9 @@ function M.limit(text, n)
 end
 
 -- =========================================
--- FORMAS Y CONTENEDORES
+-- SHAPES AND CONTAINERS
 -- =========================================
--- Rectángulo redondeado con radio distinto por esquina (tl, tr, br, bl)
+-- Rounded rectangle with a different radius per corner (tl, tr, br, bl)
 function M.rrect(tl, tr, br, bl)
   tr, br, bl = tr or tl, br or tl, bl or tl
   return function(cr, w, h)
@@ -111,7 +110,7 @@ function M.rrect(tl, tr, br, bl)
   end
 end
 
--- padding = { arriba, derecha, abajo, izquierda }
+-- padding = { top, right, bottom, left }
 function M.margin(child, t, r, b, l)
   return wibox.widget {
     child,
@@ -120,7 +119,7 @@ function M.margin(child, t, r, b, l)
   }
 end
 
--- Caja con fondo/radio/padding. o = { bg, radius = n | {tl,tr,br,bl}, pad = {t,r,b,l},
+-- Box with background/radius/padding. o = { bg, radius = n | {tl,tr,br,bl}, pad = {t,r,b,l},
 --   w, h, border, border_color }
 function M.box(child, o)
   o = o or {}
@@ -148,8 +147,8 @@ function M.center(child)
   return wibox.widget { child, halign = "center", valign = "center", widget = wibox.container.place }
 end
 
--- Hace clickeable un widget. Por defecto pone cursor de mano; con no_hand = true
--- NO toca el cursor (queda el puntero normal), que es lo que usa la barra.
+-- Makes a widget clickable. By default it sets a hand cursor; with no_hand = true it
+-- does NOT touch the cursor (the normal pointer stays), which is what the bar uses.
 function M.clickable(w, fn, no_hand)
   w:buttons(gears.table.join(awful.button({}, 1, fn)))
   if no_hand then return w end
@@ -165,7 +164,7 @@ function M.clickable(w, fn, no_hand)
 end
 
 -- =========================================
--- IMÁGENES "background-size: cover"
+-- "background-size: cover" IMAGES
 -- =========================================
 function M.cover(path, w, h)
   if not path or path == "" or path == "null" then return nil end
@@ -187,7 +186,7 @@ function M.cover(path, w, h)
   return out
 end
 
--- Imagebox con recorte tipo cover. shape: función de forma (circle, rrect...)
+-- Imagebox with cover-style cropping. shape: shape function (circle, rrect...)
 function M.image(path, w, h, shape)
   local ib = wibox.widget {
     image         = M.cover(path, w, h),
@@ -217,7 +216,7 @@ function M.sh(cmd, cb)
   end
 end
 
--- Timer que ejecuta cmd cada `interval` s y llama cb(salida). Devuelve el timer (start/stop).
+-- Timer that runs cmd every `interval` s and calls cb(output). Returns the timer (start/stop).
 function M.poll(cmd, interval, cb)
   return gears.timer {
     timeout   = interval,
@@ -228,20 +227,20 @@ function M.poll(cmd, interval, cb)
 end
 
 -- =========================================
--- Llamar módulos opcionales (powermenu, menu2, date1, screnshoot...)
--- Los que todavía no migraste a Lua avisan en vez de romper.
+-- Call optional modules (powermenu, menu2, date1, screnshoot...)
+-- The ones that are not available show a notice instead of crashing.
 -- =========================================
 function M.call(modname, fn, ...)
   local ok, mod = pcall(require, modname)
   if ok and type(mod) == "table" and type(mod[fn]) == "function" then
     return mod[fn](...)
   end
-  local msg = ok and ("'" .. modname .. "' no tiene " .. fn .. "()")
-                  or ("Módulo '" .. modname .. "' aún no migrado a Lua")
+  local msg = ok and ("'" .. modname .. "' has no " .. fn .. "()")
+                  or ("Module '" .. modname .. "' is not available")
   local nok, notifs = pcall(require, "ui.notifications")
   if nok and notifs.notify then
-    -- arriba del popup va el nombre del módulo (como "Screenshot" en
-    -- screenshot_ready), no el genérico "Awesome"
+    -- the module name goes on top of the popup (like "Screenshot" in
+    -- screenshot_ready), not the generic "Awesome"
     notifs.notify { app = modname, title = "Awesome", body = msg }
   end
 end

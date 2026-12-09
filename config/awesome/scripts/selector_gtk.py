@@ -231,8 +231,8 @@ class WallpaperSelector(Gtk.Window):
         subprocess.run(["feh", "--bg-fill", img_path])
         print(f"Wallpaper applied: {img_path}")
 
-        # 2. Send notifications to Eww using logger.sh
-        logger_script = os.path.expanduser("~/.config/eww/scripts/logger.sh")
+        # 2. Send a notification to the popup using logger.sh
+        logger_script = os.path.expanduser("~/.config/awesome/scripts/logger.sh")
         
         if os.path.exists(logger_script):
             try:

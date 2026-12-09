@@ -1,5 +1,5 @@
 
 vte-terminal, VteTerminal {
-    /* Ajustado para ser más compacto y no ensanchar tanto la ventana */
+    /* Tuned to be more compact and not widen the window so much */
     padding: 8px 8px 8px 8px;
 }

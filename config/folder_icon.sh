@@ -1,21 +1,20 @@
 #!/bin/bash
 
-# Si estamos en la carpeta principal (~), no mostramos nada
+# If we are in the home folder (~), show nothing
 if [ "$PWD" = "$HOME" ]; then
     exit 0
 fi
 
-# Obtenemos solo el nombre de la carpeta actual
-carpeta=$(basename "$PWD")
+# Get just the name of the current folder
+folder=$(basename "$PWD")
 
-# Evaluamos qué icono usar
-case "$carpeta" in
+# Decide which icon to use
+case "$folder" in
     ".config") echo " .config" ;;
     "awesome") echo " awesome" ;;
-    "eww") echo "󰜬 eww" ;;
     "nvim") echo " nvim" ;;
     ".cargo") echo " .cargo" ;;
-    ".icons"|"icons") echo " $carpeta" ;;
+    ".icons"|"icons") echo " $folder" ;;
     ".ssh") echo "󰢬 .ssh" ;;
     ".gnupg") echo "󰢬 .gnupg" ;;
     ".npm") echo " .npm" ;;
@@ -24,18 +23,18 @@ case "$carpeta" in
     "kitty") echo " kitty" ;;
     "xfce4") echo " xfce4" ;;
     "starship") echo " starship" ;;
-    "mozilla"|"firefox") echo "󰈹 $carpeta" ;;
-    "terminal"|"alacritty") echo " $carpeta" ;;
+    "mozilla"|"firefox") echo "󰈹 $folder" ;;
+    "terminal"|"alacritty") echo " $folder" ;;
     "desktop") echo " desktop" ;;
     "bin") echo " bin" ;;
     "python") echo " python" ;;
-    "Documents"|"documents") echo "󰈙 $carpeta" ;;
-    "Downloads"|"downloads") echo " $carpeta" ;;
-    "Music"|"music") echo " $carpeta" ;;
-    "Pictures"|"pictures") echo " $carpeta" ;;
-    "Github"|"github") echo " $carpeta" ;;
+    "Documents"|"documents") echo "󰈙 $folder" ;;
+    "Downloads"|"downloads") echo " $folder" ;;
+    "Music"|"music") echo " $folder" ;;
+    "Pictures"|"pictures") echo " $folder" ;;
+    "Github"|"github") echo " $folder" ;;
     "storage") echo " storage" ;;
     
-    # EL ICONO POR DEFECTO PARA TODO LO DEMÁS (como cava)
-    *) echo " $carpeta" ;;
+    # DEFAULT ICON FOR EVERYTHING ELSE (like cava)
+    *) echo " $folder" ;;
 esac

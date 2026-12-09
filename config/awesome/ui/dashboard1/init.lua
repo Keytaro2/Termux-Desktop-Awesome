@@ -1,9 +1,9 @@
 -- dashboard1/init.lua
--- Port a Lua de Dashboard1/eww.yuck (mismas medidas y colores) con animación rubato.
+-- Dashboard panel (Lua widgets) with rubato animation.
 --
--- Geometría original:  x 120px · ancho 650px · alto 97% · anclado a la izquierda, centrado en Y
+-- Geometry:  x 120px · width 650px · height 97% · anchored to the left, centered on Y
 --
--- Uso (rc.lua):
+-- Usage (rc.lua):
 --   s.mydash = require("ui.dashboard1").build(s)
 --   s.mydash.toggle()
 
@@ -21,33 +21,33 @@ local M = {}
 -- CONFIG
 -- =========================================
 local CFG = {
-  x      = 120,    -- :x "120px"
-  w      = 650,    -- :width "650px"
-  h_pct  = 0.97,   -- :height "97%"
-  pad    = 25,     -- padding del contenedor
+  x      = 120,    -- x offset
+  w      = 650,    -- width
+  h_pct  = 0.97,   -- height (percent of the screen)
+  pad    = 25,     -- container padding
 
-  dur    = 0.25,   -- duración rubato (s), igual que el repo. Sin fade/opacidad
+  dur    = 0.25,   -- rubato duration (s). No fade/opacity
 }
 
 local SC     = ui.dir .. "scripts/"
 local ASSETS = ui.dir .. "assets/"
 
--- clickable SIN mano: en el dashboard el cursor se queda normal
+-- clickable WITHOUT the hand cursor: the pointer stays normal on the dashboard
 local function click(w, fn) return ui.clickable(w, fn, true) end
 
-local refresh_buttons   -- se define más abajo (lee los estados de los botones)
+local refresh_buttons   -- defined further below (reads the button states)
 
 -- =========================================
--- PIEZAS REUTILIZABLES
+-- REUSABLE PARTS
 -- =========================================
 
--- Botón cuadrado (36x36, radio 10) de la tarjeta de usuario
+-- Square button (36x36, radius 10) of the user card
 local function sq_btn(glyph, color, fn)
   local l = ui.label { text = glyph, size = 16, color = color, halign = "center", valign = "center", box = 36 }
   return click(ui.box(ui.center(l), { bg = C.btn, radius = 10, w = 36, h = 36 }), fn)
 end
 
--- Tarjeta con cabecera oscura + pie (usuario / música)
+-- Card with a dark header + footer (user / music)
 local function card_shell(top_content, bottom_content)
   return ui.box(
     wibox.widget {
@@ -58,7 +58,7 @@ local function card_shell(top_content, bottom_content)
     { bg = C.card, radius = 16 })
 end
 
--- Botón circular on/off (44x44). Devuelve (widget, setter(estado))
+-- Round on/off button (44x44). Returns (widget, setter(state))
 local function state_button(key, ic_on, ic_off, extra)
   local lbl, set_lbl = ui.label { text = ic_off, size = 20, color = C.fg2, halign = "center", valign = "center", box = 44 }
   local circle = wibox.widget {
@@ -71,7 +71,7 @@ local function state_button(key, ic_on, ic_off, extra)
   }
   click(circle, function()
     ui.sh("bash " .. SC .. "buttons.sh " .. key .. " toggle" .. (extra or ""))
-    -- refresca el botón enseguida, sin esperar al poll
+    -- refresh the button right away, without waiting for the poll
     gears.timer.start_new(0.15, function()
       if refresh_buttons then refresh_buttons() end
       return false
@@ -79,7 +79,7 @@ local function state_button(key, ic_on, ic_off, extra)
   end)
   local cur
   local function set(state)
-    if state == cur then return end   -- no redibujar si no cambió
+    if state == cur then return end   -- don't redraw if nothing changed
     cur = state
     local on = (state == "on")
     circle.bg = on and C.blue or C.card
@@ -89,7 +89,7 @@ local function state_button(key, ic_on, ic_off, extra)
   return ui.center(circle), set
 end
 
--- Slider con icono encima. Devuelve (widget, setter(valor))
+-- Slider with an icon on top. Returns (widget, setter(value))
 local function icon_slider(icon, init, on_change)
   local sl = wibox.widget {
     bar_shape        = gears.shape.rounded_bar,
@@ -137,7 +137,7 @@ local function icon_slider(icon, init, on_change)
   return w, set
 end
 
--- Tarjeta con anillo (CPU / RAM / Temp / Disk). Devuelve (widget, setter(valor))
+-- Card with a ring (CPU / RAM / Temp / Disk). Returns (widget, setter(value))
 local function sys_card(title, icon)
   local ic = ui.label { text = icon, size = 32, color = C.fg, halign = "center", valign = "center", box = 64 }
   local arc = wibox.widget {
@@ -146,7 +146,7 @@ local function sys_card(title, icon)
     min_value     = 0,
     max_value     = 100,
     thickness     = 14,
-    start_angle   = math.pi * 3 / 2,  -- arranca arriba (start-at 75)
+    start_angle   = math.pi * 3 / 2,  -- starts at the top
     rounded_edge  = false,
     colors        = { C.blue },
     bg            = C.card,
@@ -175,7 +175,7 @@ function M.build(s)
   local fx = g.x + CFG.x
   local fy = g.y + math.floor((g.height - h) / 2)
 
-  -- ---------- ROW 0: BÚSQUEDA ----------
+  -- ---------- ROW 0: SEARCH ----------
   local pfp1  = ui.image(ASSETS .. "pfp1.png", 24, 24, gears.shape.circle)
   local hello = ui.label { text = "Hello Keytaro", size = 14, color = C.fg }
   local sicon = ui.label { text = I.search, size = 14, color = C.blue, box = 24 }
@@ -198,7 +198,7 @@ function M.build(s)
       { bg = C.card, radius = 16, pad = { 12, 15, 12, 15 } }),
     0, 0, 5, 0)
 
-  -- ---------- ROW 1: USUARIO + MÚSICA ----------
+  -- ---------- ROW 1: USER + MUSIC ----------
   local pfp = ui.image(ASSETS .. "pfp.png", 65, 65, gears.shape.circle)
   local uptime_lbl, set_uptime = ui.label { text = "up", size = 13, color = C.fg, halign = "left" }
 
@@ -216,7 +216,7 @@ function M.build(s)
     layout = wibox.layout.fixed.horizontal,
   }
 
-  -- Acción de los botones reiniciar / apagar (poweroff.sh viene de ~/.config/eww/scripts vía migrar.sh)
+  -- Action of the reboot / power off buttons (poweroff.sh lives in ~/.config/awesome/scripts)
   local function power_action(action)
     return function()
       local script = SC .. "poweroff.sh"
@@ -227,17 +227,17 @@ function M.build(s)
       else
         local ok, N = pcall(require, "notifications")
         if ok and N.notify then
-          N.notify { app = "Power", title = "poweroff.sh no encontrado",
-                     body = "Copiá poweroff.sh a ~/.config/awesome/scripts/" }
+          N.notify { app = "Power", title = "poweroff.sh not found",
+                     body = "Copy poweroff.sh to ~/.config/awesome/scripts/" }
         end
       end
     end
   end
 
-  -- Fila inferior de la tarjeta (los 3 botones de 36x36):
-  --   [menú de apagado] ............ [reiniciar] [apagar]
-  -- Se arma con stack + place (no con align first+third sin second): así la fila siempre
-  -- mide 36 px de alto y los botones se dibujan a la izquierda y a la derecha.
+  -- Bottom row of the card (the 3 buttons of 36x36):
+  --   [power menu] ............ [reboot] [power off]
+  -- Built with stack + place (not align first+third without second): this way the row
+  -- is always 36 px tall and the buttons are drawn on the left and on the right.
   local user_bottom = wibox.widget {
     {
       sq_btn(I.pwr_btn, C.blue, function() ui.call("ui.powermenu", "toggle") end),
@@ -258,7 +258,7 @@ function M.build(s)
   }
   local user_card = card_shell(user_top, user_bottom)
 
-  -- Música
+  -- Music
   local cover_img = ui.image(nil, 65, 65, ui.rrect(12))
   local title_lbl,  set_title  = ui.label { text = "No title",  size = 16, bold = true, color = C.fg, halign = "left" }
   local artist_lbl, set_artist = ui.label { text = "No artist", size = 13, color = C.fg, halign = "left" }
@@ -292,7 +292,7 @@ function M.build(s)
 
   local row1 = wibox.widget { user_card, music_card, spacing = 15, layout = wibox.layout.flex.horizontal }
 
-  -- ---------- ROW 2: CONTROLES + ACCIONES ----------
+  -- ---------- ROW 2: CONTROLS + ACTIONS ----------
   local vol_w, set_vol = icon_slider(I.d_vol_on, 0, function(v)
     ui.sh("bash " .. SC .. "volume.sh " .. v)
   end)
@@ -309,7 +309,7 @@ function M.build(s)
       layout  = wibox.layout.fixed.vertical,
     },
     { bg = C.panel, radius = 16, pad = { 15, 15, 15, 15 } })
-  -- centrado vertical dentro de la fila
+  -- vertically centered inside the row
   sliders_card = wibox.widget { sliders_card, valign = "center",
                                 fill_horizontal = true, widget = wibox.container.place }
 
@@ -337,7 +337,7 @@ function M.build(s)
 
   local row2 = wibox.widget { sliders_card, actions_card, spacing = 15, layout = wibox.layout.flex.horizontal }
 
-  -- ---------- ROW 3 / 4: ANILLOS ----------
+  -- ---------- ROW 3 / 4: RINGS ----------
   local cpu_card,  set_cpu  = sys_card("CPU",  I.cpu)
   local ram_card,  set_ram  = sys_card("RAM",  I.ram)
   local temp_card, set_temp = sys_card("Temp", I.temp)
@@ -346,7 +346,7 @@ function M.build(s)
   local row3 = wibox.widget { cpu_card,  ram_card,  spacing = 15, layout = wibox.layout.flex.horizontal }
   local row4 = wibox.widget { temp_card, disk_card, spacing = 15, layout = wibox.layout.flex.horizontal }
 
-  -- ---------- ENSAMBLE ----------
+  -- ---------- ASSEMBLY ----------
   local top  = wibox.widget { search_row, row1, row2, spacing = 15, layout = wibox.layout.fixed.vertical }
   local rows = wibox.widget { row3, row4, spacing = 15, layout = wibox.layout.flex.vertical }
   local main = wibox.widget {
@@ -358,21 +358,21 @@ function M.build(s)
                               pad = { CFG.pad, CFG.pad, CFG.pad, CFG.pad } })
 
   -- =========================================
-  -- POLLERS (solo corren mientras el dashboard está abierto)
+  -- POLLERS (they only run while the dashboard is open)
   -- =========================================
   local timers, pending = {}, {}
   local last_music
 
-  -- Intervalos pensados para Termux: cada poll lanza procesos y eso cuesta.
+  -- Intervals tuned for Termux: every poll spawns processes and that is expensive.
   timers[#timers + 1] = ui.poll(SC .. "cpu.sh",     3,   set_cpu)
   timers[#timers + 1] = ui.poll(SC .. "ram.sh",     5,   set_ram)
   timers[#timers + 1] = ui.poll(SC .. "storage.sh", 600, set_disk)
-  -- battery.sh usa termux-battery-status (Termux:API = proceso Java, muy pesado)
+  -- battery.sh uses termux-battery-status (Termux:API = Java process, very heavy)
   timers[#timers + 1] = ui.poll(SC .. "battery.sh", 30,  set_temp)
   timers[#timers + 1] = ui.poll("bash " .. SC .. "volume.sh", 3, set_vol)
 
-  -- Estados de los botones: se leen directo del cache desde Lua (0 procesos)
-  local TOGGLES  = (os.getenv("HOME") or "") .. "/.cache/eww_toggles/"
+  -- Button states: read straight from the cache in Lua (0 processes)
+  local TOGGLES  = (os.getenv("HOME") or "") .. "/.cache/awesome_toggles/"
   local BTN_KEYS = { "wifi", "vol", "air", "bri", "bt", "mic", "crop", "sync" }
   refresh_buttons = function()
     for _, k in ipairs(BTN_KEYS) do
@@ -387,8 +387,8 @@ function M.build(s)
     timeout = 1, call_now = true, autostart = false, callback = refresh_buttons,
   }
 
-  -- Música: UNA sola llamada cada 2 s (estado + título + artista).
-  -- cover.sh solo corre cuando cambia la canción.
+  -- Music: ONE single call every 2 s (state + title + artist).
+  -- cover.sh only runs when the song changes.
   timers[#timers + 1] = ui.poll(
     "audtool playback-status 2>/dev/null; echo '|||'; " ..
     "audtool current-song-tuple-data title 2>/dev/null; echo '|||'; " ..
@@ -415,8 +415,8 @@ function M.build(s)
     pending = {}
     for _, t in ipairs(timers) do t:stop() end
   end
-  -- Los pollers arrancan ESCALONADOS y cuando termina la animación,
-  -- para no lanzar ~10 procesos a la vez mientras el panel se desliza.
+  -- The pollers start STAGGERED and after the animation finishes,
+  -- so ~10 processes aren't launched at once while the panel slides in.
   local function start_pollers()
     stop_pollers()
     for i, t in ipairs(timers) do
@@ -434,7 +434,7 @@ function M.build(s)
   end
 
   -- =========================================
-  -- VENTANA + ANIMACIÓN (rubato)
+  -- WINDOW + ANIMATION (rubato)
   -- =========================================
   local win = wibox {
     screen  = s,
@@ -448,9 +448,9 @@ function M.build(s)
     height  = h,
   }
 
-  -- Animación copiada de AlphaTechnolog/dotfiles (ui/dashboard/init.lua):
--- el ancho de la ventana crece de 1 a w con rubato; mientras anima se muestra
--- un fondo vacío y el contenido real solo cuando está casi abierto.
+  -- Animation based on AlphaTechnolog/dotfiles (ui/dashboard/init.lua):
+--   the window width grows from 1 to w with rubato; while animating an empty
+--   background is shown, and the real content only when it is almost fully open.
   local null_widget = ui.box(wibox.widget { markup = "", widget = wibox.widget.textbox },
                              { bg = C.bg, radius = 20 })
   local stop_offset = CFG.w - 5

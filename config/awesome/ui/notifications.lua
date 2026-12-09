@@ -1,12 +1,12 @@
 -- ui/notifications.lua
--- Port a Lua de Notifications/eww.yuck (panel + popups) con animaciones rubato.
+-- Notification panel + popups, with rubato animations.
 --
 -- API:
 --   local N = require("ui.notifications")
---   N.init()                          -- una vez, desde rc.lua
+--   N.init()                          -- once, from rc.lua
 --   N.notify { app=, title=, body=, image=, kind=, store= }
---   N.launching("terminal")           -- reemplaza logger.sh 'Launchers' ...
---   N.screenshot_ready(file)          -- popup con botones Copy / Delete
+--   N.launching("terminal")           -- "Launching!" popup
+--   N.screenshot_ready(file)          -- popup with Copy / Delete buttons
 --   N.toggle_panel() / open_panel() / close_panel()
 
 local awful = require("awful")
@@ -20,32 +20,32 @@ local C     = ui.c
 local M = {}
 
 -- =========================================
--- CONFIG (mismas medidas que el .yuck)
+-- CONFIG
 -- =========================================
-local sysnotify = require("ui.sysnotify") -- popup (toast) + puente naughty, ver ui/sysnotify.lua
+local sysnotify = require("ui.sysnotify") -- popup (toast) + naughty bridge, see ui/sysnotify.lua
 
 local CFG = {
-  music_cover   = 160,   -- carátula de la tarjeta de música (antes 100): más grande, como la referencia
-  panel_margin  = 20,    -- :x "-20px" (mismo offset que usa el popup en sysnotify, para quedar alineados)
-  panel_y       = 15,    -- :y "15px"
-  panel_w       = 500,   -- :width "500px"
-  panel_h_pct   = 0.97,  -- :height "97%"
+  music_cover   = 160,   -- cover art of the music card (was 100): bigger
+  panel_margin  = 20,    -- x offset of the panel (same offset the popup uses in sysnotify, so they line up)
+  panel_y       = 15,    -- panel y offset
+  panel_w       = 500,   -- panel width
+  panel_h_pct   = 0.97,  -- panel height (percent of the screen)
 
-  -- Animación del panel (rubato)
+  -- Panel animation (rubato)
   panel_dur     = 0.35,
 
-  removed_delay = 1.2, -- cuánto se ve "Notification removed successfully"
-  drag_step     = 90,  -- px de arrastre (touch) por cada tarjeta
+  removed_delay = 1.2, -- how long "Notification removed successfully" stays visible
+  drag_step     = 90,  -- drag distance in px (touch) per card
 }
 
 local scripts_dir = ui.dir .. "scripts/"
 
 -- =========================================
--- ESTADO
+-- STATE
 -- =========================================
-local list    = {}   -- notificaciones del panel (la más nueva primero)
+local list    = {}   -- panel notifications (newest first)
 local next_id = 1
-local first   = 1    -- primera tarjeta visible (scroll)
+local first   = 1    -- first visible card (scroll)
 
 local panel, panel_anim, panel_target, panel_closed_x
 local list_layout
@@ -65,16 +65,16 @@ local function file_exists(p)
 end
 
 -- =========================================
--- PIEZAS COMUNES
+-- COMMON PARTS
 -- =========================================
--- clickable SIN mano en las notificaciones (lo usa la tarjeta del panel)
+-- clickable WITHOUT the hand cursor in the notifications (used by the panel card)
 local function click(w, fn) return ui.clickable(w, fn, true) end
 
 -- =========================================
--- ACCIONES
+-- ACTIONS
 -- =========================================
 
--- Log de errores de los avisos (por si algo falla en silencio):  cat ~/.cache/awesome-notify.log
+-- Error log for notifications (in case something fails silently):  cat ~/.cache/awesome-notify.log
 local LOG = (os.getenv("HOME") or "") .. "/.cache/awesome-notify.log"
 local function log(msg)
   local f = io.open(LOG, "a")
@@ -84,24 +84,24 @@ local function log(msg)
   end
 end
 
--- Aviso de confirmación (copied / removed): MISMA ruta que "Launching!" (M.notify normal:
--- popup + tarjeta en el panel, app "Screenshot", título "Screenshot"). Se dispara PRIMERO y
--- en el mismo clic, igual que  notifs.launching(...)  seguido de awful.spawn(...).
+-- Confirmation notice (copied / removed): SAME path as "Launching!" (regular M.notify:
+-- popup + card in the panel, app "Screenshot", title "Screenshot"). It fires FIRST and
+-- on the same click, just like  notifs.launching(...)  followed by awful.spawn(...).
 local function confirm(body)
   local ok, err = pcall(M.notify, { app = "Screenshot", title = "Screenshot", body = body })
   if not ok then
     log("confirm(" .. body .. "): " .. tostring(err))
-    -- plan B: por la cola externa (logger.sh), como hacía eww
+    -- fallback: through the external queue (logger.sh)
     awful.spawn.with_shell("bash " .. q(scripts_dir .. "logger.sh") ..
                            " Screenshot Screenshot " .. q(body))
   end
 end
 
 local function do_screenshot_copy(file)
-  log("clic en Copy: " .. tostring(file))
+  log("Copy clicked: " .. tostring(file))
   confirm("Screenshot copied successfully.")
 
-  -- la copia real corre aparte y sin esperar: el aviso ya salió
+  -- the real copy runs separately without waiting: the notice is already out
   if file and file ~= "" and file_exists(file) then
     local script = scripts_dir .. "screenshot_actions.sh"
     local cmd
@@ -115,29 +115,29 @@ local function do_screenshot_copy(file)
   end
 end
 
--- Delete es SOLO VISUAL: muestra el aviso pero NO borra la captura.
+-- Delete is VISUAL ONLY: it shows the notice but does NOT delete the screenshot.
 local function do_screenshot_delete(file)
-  log("clic en Delete (solo aviso, no borra): " .. tostring(file))
+  log("Delete clicked (notice only, nothing is deleted): " .. tostring(file))
   confirm("Screenshot removed successfully.")
 end
 
 -- =========================================
--- PANEL: TARJETAS
+-- PANEL: CARDS
 -- =========================================
 local function build_item(item)
-  -- Estado "removed": tarjeta compacta
+  -- "removed" state: compact card
   if item.removed then
     local row = wibox.widget {
       ui.label { text = I.notif, size = 20, color = C.blue, box = 26, halign = "center" },
       ui.label { text = "Notification removed successfully", size = 16, bold = true },
       spacing = 12, layout = wibox.layout.fixed.horizontal,
     }
-    -- tarjeta delgada: antes 68 px de alto (pad 16 + icono 36); ahora ~42 px
+    -- thin card: it used to be 68 px tall (pad 16 + icon 36); now ~42 px
     return ui.margin(
       ui.box(row, { bg = C.card2, radius = 16, pad = { 8, 16, 8, 16 } }), 0, 0, 8, 0)
   end
 
-  -- Cabecera
+  -- Header
   local app = ui.label { text = item.app, size = 22, bold = true, halign = "left" }
   local del = click(
     ui.label { text = I.trash, size = 20, color = C.red, halign = "right", box = 30 },
@@ -146,7 +146,7 @@ local function build_item(item)
     wibox.widget { first = app, third = del, layout = wibox.layout.align.horizontal },
     { bg = C.card2, radius = { 20, 20, 0, 0 }, pad = { 12, 18, 12, 18 } })
 
-  -- Cuerpo
+  -- Body
   local body
   local is_music = (item.app == "Music" or item.app == "Audacious")
   local has_img  = item.image and item.image ~= "" and item.image ~= "null"
@@ -164,7 +164,7 @@ local function build_item(item)
       layout = wibox.layout.align.horizontal,
     }
   elseif has_img then
-    -- ancho útil: panel 500 - padding panel 24 - padding tarjeta 30 = 446
+    -- usable width: panel 500 - panel padding 24 - card padding 30 = 446
     item._big = item._big or ui.image(item.image, 446, 220, ui.rrect(12))
     body = wibox.widget {
       ui.margin(item._big, 0, 0, 5, 0),
@@ -177,8 +177,8 @@ local function build_item(item)
     }
   else
     local ic = ui.label { text = I.notif, size = 45, color = C.blue, halign = "center", box = 64 }
-    -- texto CENTRADO en el espacio que queda a la derecha del icono
-    -- (Copy / Remove / Launching, como en banner.png)
+    -- text CENTERED in the space left to the right of the icon
+    -- (Copy / Remove / Launching)
     local texts = wibox.widget {
       ui.label { text = item.title, size = 22, bold = true, halign = "center", wrap = true },
       ui.label { text = item.body,  size = 16, halign = "center", wrap = true },
@@ -232,9 +232,9 @@ function M.clear()
 end
 
 -- =========================================
--- API: NOTIFICAR
+-- API: NOTIFY
 -- =========================================
--- Prende un icono del menu2 durante unos segundos (si el módulo existe)
+-- Turns on a menu2 icon for a few seconds (if the module exists)
 local function flash_icon(key)
   local ok, m2 = pcall(require, "ui.menu2")
   if ok and type(m2) == "table" and m2.flash then pcall(m2.flash, key) end
@@ -277,7 +277,7 @@ function M.notify(n)
   return item.id
 end
 
--- Reemplazo de: logger.sh 'Launchers' 'Launching!' 'Launching <x>, please wait...'
+-- Replaces: logger.sh 'Launchers' 'Launching!' 'Launching <x>, please wait...'
 function M.launching(what)
   M.notify {
     app = "Launchers", title = "Launching!",
@@ -285,7 +285,7 @@ function M.launching(what)
   }
 end
 
--- Reemplazo de: logger.sh 'Screenshot' 'Screenshot Is Ready!' 'Screenshot saved successfully' $FILE
+-- Replaces: logger.sh 'Screenshot' 'Screenshot Is Ready!' 'Screenshot saved successfully' $FILE
 function M.screenshot_ready(file)
   M.notify {
     app = "Screenshot", title = "Screenshot Is Ready!",
@@ -294,7 +294,7 @@ function M.screenshot_ready(file)
 end
 
 -- =========================================
--- PANEL: VENTANA
+-- PANEL: WINDOW
 -- =========================================
 local function panel_geometry()
   local g = primary().geometry
@@ -314,7 +314,7 @@ local function build_panel()
 
   list_layout = wibox.widget { spacing = 8, layout = wibox.layout.fixed.vertical }
 
-  -- Scroll: rueda del mouse o arrastre con el dedo (por tarjetas)
+  -- Scroll: mouse wheel or finger drag (per card)
   local scroll = wibox.widget { list_layout, widget = wibox.container.background }
   scroll:buttons(gears.table.join(
     awful.button({}, 4, function()
@@ -396,10 +396,10 @@ function M.toggle_panel()
 end
 
 -- =========================================
--- COLA DE AVISOS EXTERNOS (scripts -> popup), sin awesome-client ni dbus
--- logger.sh agrega una línea a ~/.cache/awesome-notify.queue:
---     app<TAB>titulo<TAB>mensaje<TAB>imagen
--- y aquí la leemos con `tail -F` (sin polling, no gasta nada en reposo).
+-- EXTERNAL NOTIFICATION QUEUE (scripts -> popup), no awesome-client or dbus
+-- logger.sh appends a line to ~/.cache/awesome-notify.queue:
+--     app<TAB>title<TAB>message<TAB>image
+-- and here we read it with `tail -F` (no polling, costs nothing while idle).
 -- =========================================
 local QUEUE = (os.getenv("HOME") or "") .. "/.cache/awesome-notify.queue"
 local PIDF  = QUEUE .. ".pid"
@@ -420,7 +420,7 @@ local function handle_queue_line(line)
 end
 
 local function watch_queue()
-  -- mata el tail de un awesome anterior (reinicio con Alt+r), vacía la cola y escucha
+  -- kills the tail of a previous awesome (restart with Alt+r), empties the queue and listens
   local cmd = table.concat({
     "mkdir -p \"$(dirname " .. q(QUEUE) .. ")\"",
     "if [ -f " .. q(PIDF) .. " ]; then o=$(cat " .. q(PIDF) .. "); " ..
@@ -433,7 +433,7 @@ local function watch_queue()
 end
 
 -- =========================================
--- MÚSICA: avisa cuando cambia la canción (reemplaza watch_music.sh)
+-- MUSIC: notifies when the song changes
 -- =========================================
 local function watch_music()
   local last, primed = nil, false
@@ -449,8 +449,8 @@ local function watch_music()
           title, artist = title or "", artist or ""
           local key = title .. "|" .. artist
 
-          -- primer chequeo: solo memoriza lo que ya sonaba (no avisa al arrancar),
-          -- pero si Audacious aún no estaba abierto, la primera canción SÍ avisa.
+          -- first check: it only remembers what was already playing (no notice at startup),
+          -- but if Audacious wasn't open yet, the first song DOES notify.
           if not primed then
             primed = true
             if title ~= "" then last = key end
@@ -483,7 +483,7 @@ function M.init()
   started = true
   build_panel()
   rebuild()
-  sysnotify.connect_naughty(M.notify) -- puente naughty -> este mismo pipeline (guarda + popup)
+  sysnotify.connect_naughty(M.notify) -- bridge naughty -> this same pipeline (saves + popup)
   watch_queue()
   watch_music()
 end

@@ -1,5 +1,5 @@
 -- lib/icons.lua
--- Iconos Nerd Font (mismos codepoints que en los .yuck originales)
+-- Nerd Font icons (as Unicode codepoints)
 return {
   app_launcher = "󱓞", -- U+F14DE
   image = "", -- U+F03E

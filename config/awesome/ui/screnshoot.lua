@@ -1,21 +1,21 @@
 -- screnshoot/init.lua
--- Port a Lua de screnshoot.yuck + screnshoot.scss (menú "Take a Screenshot!").
+-- "Take a Screenshot!" menu.
 --
--- yuck/scss: ventana centrada · .menu #090E20 radio 24 padding 15 20 25 20 · punto rojo (#f7768e, 16px) ·
---            título 26px bold · 2 botones de modo (120x110, glifo 40px, radio 12) ·
---            caja "Delay In Seconds: N" 260x45 (#16161e, radio 10, texto 14px) ·
---            botón "Go and Enjoy!" (#2dd4bf, radio 8, padding 6 16, 16px bold) ·
---            tooltip flotante (240x52) al pasar el mouse por los modos.
+-- Layout: centered window · menu #090E20 radius 24 padding 15 20 25 20 · red dot (#f7768e, 16px) ·
+--         title 26px bold · 2 mode buttons (120x110, 40px glyph, radius 12) ·
+--         "Delay In Seconds: N" box 260x45 (#16161e, radius 10, 14px text) ·
+--         "Go and Enjoy!" button (#2dd4bf, radius 8, padding 6 16, 16px bold) ·
+--         floating tooltip (240x52) when hovering the modes.
 --
--- Flujo (igual que el yuck): cierra el menú -> espera DELAY s -> maim (full) / slop+maim (area) -> guarda en
--- ~/storage/downloads/Screenshot_<fecha>.png -> popup "Screenshot Is Ready!" + icono en menu2.
+-- Flow: close the menu -> wait DELAY s -> maim (full) / slop+maim (area) -> save to
+-- ~/storage/downloads/Screenshot_<date>.png -> popup "Screenshot Is Ready!" + icon in menu2.
 --
--- Animación: copiada de AlphaTechnolog/dotfiles (ui/screenshot-center/init.lua): rubato sobre el ALTO
--- de la ventana (0 -> CFG.h, duración 0.15 s, override_dt, 60 fps), siempre recentrada. Mientras
--- anima se ve un fondo vacío redondeado y el contenido real solo aparece casi abierto (h > alto-10);
--- al cerrar el contenido desaparece al instante y la caja se encoge. Sin fade.
+-- Animation: based on AlphaTechnolog/dotfiles (ui/screenshot-center/init.lua): rubato on the HEIGHT
+-- of the window (0 -> CFG.h, duration 0.15 s, override_dt, 60 fps), always re-centered. While
+-- animating an empty rounded background is shown and the real content only appears when almost
+-- open (h > height-10); on close the content disappears instantly and the box shrinks. No fade.
 --
--- Uso:  require("ui.screnshoot").toggle()
+-- Usage:  require("ui.screnshoot").toggle()
 
 local awful = require("awful")
 local gears = require("gears")
@@ -24,16 +24,16 @@ local ui    = require("lib.ui")
 local G     = require("lib.glyph")
 local anim  = require("lib.anim")
 local C     = ui.c
--- clickable SIN mano: en screnshoot el cursor se queda normal
+-- clickable WITHOUT the hand cursor: the pointer stays normal in the screenshot menu
 local function click(w, fn) return ui.clickable(w, fn, true) end
 
 local M = {}
 
 local CFG = {
-  w = 450,                    -- el yuck pide 340, pero en eww se veía ancho (~450): rectángulo, no alargado
-  h = 380,                    -- el yuck pide 330, pero el contenido natural mide ~380 y GTK crece la ventana
+  w = 450,                    -- window width: a rectangle, not elongated
+  h = 380,                    -- height: the natural content measures ~380 and the window grows to fit
   bg = "#090E20", radius = 24,
-  pad = { 15, 20, 25, 20 },   -- .menu padding
+  pad = { 15, 20, 25, 20 },   -- menu padding
   family = ui.mono,
   mode_w = 120, mode_h = 110, mode_px = 40, mode_gap = 20,
   delay_w = 260, delay_h = 45, delay_px = 14,
@@ -41,8 +41,8 @@ local CFG = {
   teal = "#2dd4bf",
   dark = "#1a1b26",
   delay_bg = "#16161e",
-  inactive = "#a9b1d6",       -- color inline de los modos sin seleccionar
-  dur = 0.15,                 -- rubato (s): igual que screenshot-center del repo
+  inactive = "#a9b1d6",       -- inline color of the unselected modes
+  dur = 0.15,                 -- rubato duration (s)
 }
 
 local GLYPH = { full = G.char(0xF02F2), crop = G.char(0xF019E) }
@@ -51,12 +51,12 @@ local TIP   = { full = "Full Screenshot", crop = "Area Screenshot" }
 local win, tip
 local mode, delay, editing = "full", "0", false
 
--- animación (rubato)
+-- animation (rubato)
 local content_widget, null_widget, showing
 local win_anim, status, is_open, cur_screen = nil, "undefined", false, nil
 
--- widgets que cambian
-local mode_btns = {}          -- mode_btns[m] = { box = background, set = setter_del_glifo }
+-- widgets that change
+local mode_btns = {}          -- mode_btns[m] = { box = background, set = glyph setter }
 local delay_label_set, delay_label_box, input_tb, go_set
 
 local function sanitize(t)
@@ -66,12 +66,12 @@ local function sanitize(t)
 end
 
 -- =========================================
--- ESTILO DE LOS BOTONES DE MODO
+-- MODE BUTTON STYLE
 -- =========================================
 local function paint_modes()
   for m, b in pairs(mode_btns) do
     local on = (m == mode)
-    b.box.bg = on and C.blue or CFG.dark          -- .active / .mode-btn
+    b.box.bg = on and C.blue or CFG.dark          -- active / inactive mode
     b.set(GLYPH[m], on and CFG.dark or CFG.inactive)
   end
   if go_set then go_set(GLYPH[mode] .. " Go and Enjoy!") end
@@ -90,7 +90,7 @@ local function hide_tip()
 end
 
 -- =========================================
--- CAPTURA
+-- CAPTURE
 -- =========================================
 local function capture()
   local d = sanitize(delay)
@@ -104,18 +104,18 @@ local function capture()
           "geo=$(slop -b 6 -c 0.686,0.780,0.980,1) && maim -u -g \"$geo\" '" .. file .. "'; " ..
           "if [ -s '" .. file .. "' ]; then echo ok; else rm -f '" .. file .. "'; fi"
   end
-  -- pequeña pausa para que el menú ya no esté en pantalla cuando se captura
+  -- short pause so the menu is no longer on screen when the capture is taken
   cmd = "sleep 0.25; " .. cmd
   awful.spawn.easy_async_with_shell(cmd, function(out)
     if out and out:match("ok") then
-      -- screenshot_ready ya prende el icono de screenshot en menu2
+      -- screenshot_ready already turns on the screenshot icon in menu2
       require("ui.notifications").screenshot_ready(file)
     end
   end)
 end
 
 -- =========================================
--- CAJA DE DELAY (etiqueta <-> input)
+-- DELAY BOX (label <-> input)
 -- =========================================
 local function show_label()
   editing = false
@@ -141,12 +141,12 @@ local function start_editing()
 end
 
 -- =========================================
--- CONSTRUCCIÓN
+-- BUILD
 -- =========================================
 local function mode_button(m)
   local l, set = ui.label { text = GLYPH[m], size = CFG.mode_px, color = CFG.inactive,
                             family = CFG.family, halign = "center", valign = "center",
-                            box = CFG.mode_px * 2 }   -- caja cuadrada: el icono no se corta
+                            box = CFG.mode_px * 2 }   -- square box: the icon doesn't get cut
   local box = ui.box(ui.center(l), { bg = CFG.dark, radius = 12,
                                      w = CFG.mode_w, h = CFG.mode_h })
   mode_btns[m] = { box = box, set = set }
@@ -174,7 +174,7 @@ local function build_tip()
 end
 
 local function build()
-  -- punto rojo para cerrar (16x16; margin-top 10, margin-left 10, margin-bottom 5)
+  -- red dot to close (16x16; margin-top 10, margin-left 10, margin-bottom 5)
   local dot = click(
     ui.box(wibox.widget { text = "", widget = wibox.widget.textbox },
            { bg = C.red, radius = 10, w = 16, h = 16 }),
@@ -184,11 +184,11 @@ local function build()
     halign = "left", widget = wibox.container.place,
   }
 
-  -- título (margin-bottom 25)
+  -- title (margin-bottom 25)
   local title = ui.label { text = "Take a Screenshot!", size = 26, bold = true,
                            color = C.fg, family = CFG.family, halign = "center" }
 
-  -- modos (margin-bottom 25)
+  -- modes (margin-bottom 25)
   local modes = wibox.widget {
     mode_button("full"),
     mode_button("crop"),
@@ -196,7 +196,7 @@ local function build()
     layout  = wibox.layout.fixed.horizontal,
   }
 
-  -- delay: etiqueta clickeable + input
+  -- delay: clickable label + input
   local dl, dset = ui.label { text = "Delay In Seconds: " .. delay, size = CFG.delay_px,
                               color = CFG.inactive, family = CFG.family,
                               halign = "center", valign = "center" }
@@ -213,7 +213,7 @@ local function build()
   local delay_box = ui.box(delay_stack, { bg = CFG.delay_bg, radius = 10,
                                           w = CFG.delay_w, h = CFG.delay_h })
 
-  -- Go and Enjoy!  (padding 6 16, min 110x30, radio 8, 16px bold)
+  -- Go and Enjoy!  (padding 6 16, min 110x30, radius 8, 16px bold)
   local gl, gset = ui.label { text = GLYPH.full .. " Go and Enjoy!", size = 16, bold = true,
                               color = CFG.dark, family = CFG.family,
                               halign = "center", valign = "center" }
@@ -231,15 +231,15 @@ local function build()
     { { modes, bottom = 25, widget = wibox.container.margin },
       halign = "center", widget = wibox.container.place },
     { delay_box, halign = "center", widget = wibox.container.place },
-    { { go, top = 18, bottom = 20, widget = wibox.container.margin },      -- separador de 18 + margin-bottom 20
+    { { go, top = 18, bottom = 20, widget = wibox.container.margin },      -- 18 separator + margin-bottom 20
       halign = "center", widget = wibox.container.place },
     layout = wibox.layout.fixed.vertical,
   }
 
   content_widget = ui.box(content, { bg = CFG.bg, radius = CFG.radius, pad = CFG.pad })
 
-  -- widget que no muestra nada: se usa mientras la ventana crece / se encoge
-  -- (la forma se recalcula con el alto actual para que las esquinas nunca se deformen)
+  -- widget that shows nothing: used while the window grows / shrinks
+  -- (the shape is recomputed with the current height so the corners never get distorted)
   null_widget = ui.box(wibox.widget { markup = "", widget = wibox.widget.textbox }, {
     bg    = CFG.bg,
     shape = function(cr, w, h) gears.shape.rounded_rect(cr, w, h, CFG.radius) end,
@@ -250,7 +250,7 @@ local function build()
     ontop   = true,
     visible = false,
     width   = CFG.w,
-    height  = 1,                 -- 0 no es un alto válido para un wibox
+    height  = 1,                 -- 0 is not a valid height for a wibox
     bg      = "#00000000",
     widget  = null_widget,
   }
@@ -267,14 +267,14 @@ local function build()
     duration = CFG.dur,
     pos      = 0,
     on_update = function(h)
-      -- animación de cierre terminada
+      -- closing animation finished
       if h < 1 and status == "closing" then
         win.visible = false
         status = "undefined"
         return
       end
 
-      -- al cerrar se quita el contenido; al abrir se pone cuando ya casi está completa
+      -- when closing the content is removed; when opening it is added once almost complete
       if status == "closing" then
         set_content(null_widget)
       elseif status == "opening" and h > CFG.h - 10 then
@@ -285,7 +285,7 @@ local function build()
         local nh = math.max(1, math.floor(h + 0.5))
         if nh ~= win.height then win.height = nh end
         local s = cur_screen or awful.screen.focused()
-        win.x, win.y = G.center_xy(s, CFG.w, nh, 0, 0)   -- recentra en cada cuadro
+        win.x, win.y = G.center_xy(s, CFG.w, nh, 0, 0)   -- re-center on every frame
       end
     end,
   }
