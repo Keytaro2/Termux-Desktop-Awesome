@@ -30,7 +30,7 @@
 >
 > **IMPORTANT:** Be careful with these commands, as you could lose your progress, make sure to execute them correctly.
 > 
->  It is important to have more than 2GB of free space available, as this desktop setup is somewhat resource.
+>  It is important to have more than 2GB of free space, as this desktop setup is resource.
 
 <details> 
   <summary>Termux Backups</summary>
