@@ -17,8 +17,7 @@
 </div>
 
 ### 🚀 old Readme
-[👉 See My-Version ](./My-Version/README.md)
-
+[👉 See My-Version](https://github.com/Keytaro2/Termux-Desktop-Awesome/blob/my-version/My-Version/README.md)
 
 <div align="center">
     <h2>• overview •</h2>
